@@ -23,15 +23,10 @@ import {
   provinceName,
   provincePath,
   seatsBy,
+  SPECIAL_TYPES,
   type Dataset,
 } from "@/lib/formasi"
 import { sum } from "./common"
-
-const SPECIAL = [
-  { value: "PENYANDANG DISABILITAS", label: "Disabilitas" },
-  { value: "PUTRA/PUTRI PAPUA", label: "Putra/putri Papua" },
-  { value: "LULUSAN TERBAIK", label: "Cumlaude" },
-]
 
 function Blank({ children, filled, content, suffix }: { children: ReactNode; filled: boolean; content: ReactNode; suffix?: string }) {
   return (
@@ -119,7 +114,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
             </span>
           </p>
           <ToggleGroup multiple value={special} onValueChange={(v) => setSpecial(v as string[])} spacing={1} className="flex-wrap" aria-label="Formasi khusus">
-            {SPECIAL.map((s) => (
+            {SPECIAL_TYPES.map((s) => (
               <ToggleGroupItem key={s.value} value={s.value} size="sm" className="border border-current/25 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground data-[pressed]:bg-primary-foreground data-[pressed]:text-primary">
                 {s.label}
               </ToggleGroupItem>

@@ -300,6 +300,13 @@ export const ISLANDS = [
   { id: "map", label: "Maluku & Papua", regional: "R-MAP", test: (p: string) => p.startsWith("8") || p.startsWith("9") },
 ] as const
 
+/** Special formation types a person can opt into. Everything else is "UMUM". */
+export const SPECIAL_TYPES = [
+  { value: "PENYANDANG DISABILITAS", label: "Disabilitas" },
+  { value: "PUTRA/PUTRI PAPUA", label: "Putra/putri Papua" },
+  { value: "LULUSAN TERBAIK", label: "Cumlaude" },
+] as const
+
 export function inIsland(row: Formasi, islandId: string) {
   const isl = ISLANDS.find((i) => i.id === islandId)
   return !!isl && (isl.test(row.province) || row.province === isl.regional)
