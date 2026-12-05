@@ -5,6 +5,7 @@ import { SearchXIcon } from "lucide-react"
 import { openFormasi } from "@/components/formasi-detail"
 import { MajorPicker } from "@/components/major-picker"
 import { FormasiList } from "@/components/shell"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -20,6 +21,7 @@ import {
   matchesAge,
   matchesMajor,
   provinceName,
+  provincePath,
   seatsBy,
   type Dataset,
 } from "@/lib/formasi"
@@ -52,12 +54,10 @@ export function JurusanFeature({ data }: { data: Dataset }) {
   const island = query.get("wilayah")
   const special = query.get("khusus")?.split(",").filter(Boolean) ?? []
   const sort: "seats" | "pay" = query.get("urut") === "gaji" ? "pay" : "seats"
-  const prov = query.get("prov")
   const setAge = (v: string) => setParam("usia", v || null)
   const setIsland = (v: string | null) => setParam("wilayah", v)
   const setSpecial = (v: string[]) => setParam("khusus", v.join(",") || null)
   const setSort = (v: "seats" | "pay") => setParam("urut", v === "pay" ? "gaji" : null)
-  const setProv = (v: string | null) => setParam("prov", v)
 
   const rows = useMemo(() => {
     const a = age ? Number(age) : null
@@ -67,8 +67,8 @@ export function JurusanFeature({ data }: { data: Dataset }) {
   }, [data, major, age, island, query])
   const spread = useMemo(() => [...seatsBy(rows, (r) => r.province).entries()].sort((a, b) => b[1] - a[1]).slice(0, 10), [rows])
   const list = useMemo(
-    () => rows.filter((r) => !prov || r.province === prov).sort((a, b) => (sort === "seats" ? b.seats - a.seats : (b.payMax ?? 0) - (a.payMax ?? 0))),
-    [rows, prov, sort]
+    () => [...rows].sort((a, b) => (sort === "seats" ? b.seats - a.seats : (b.payMax ?? 0) - (a.payMax ?? 0))),
+    [rows, sort]
   )
   const islandLabel = island ? ISLANDS.find((i) => i.id === island)!.label : "mana saja"
 
@@ -77,7 +77,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
       <section className="flex flex-col gap-8 rounded-3xl bg-primary px-6 py-10 text-primary-foreground md:px-12 md:py-14">
         <h1 className="font-heading text-[clamp(1.9rem,5.4vw,4rem)] leading-[1.12] font-medium tracking-[-0.03em] text-balance">
           Aku lulusan{" "}
-          <Blank suffix="," filled={major != null} content={<MajorPicker data={data} value={major} onChange={(m) => { setMajor(m); setProv(null) }} />}>
+          <Blank suffix="," filled={major != null} content={<MajorPicker data={data} value={major} onChange={setMajor} />}>
             {major != null ? majorLabel(data.majors[major]) : "jurusan apa"}
           </Blank>{" "}
           umur{" "}
@@ -99,7 +99,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
             content={
               <div className="flex flex-col gap-1">
                 {[{ id: null, label: "Mana saja" }, ...ISLANDS].map((i) => (
-                  <Button key={i.id ?? "any"} variant={island === i.id ? "secondary" : "ghost"} className="justify-start" onClick={() => { setIsland(i.id); setProv(null) }}>
+                  <Button key={i.id ?? "any"} variant={island === i.id ? "secondary" : "ghost"} className="justify-start" onClick={() => setIsland(i.id)}>
                     {i.label}
                   </Button>
                 ))}
@@ -146,14 +146,16 @@ export function JurusanFeature({ data }: { data: Dataset }) {
         <section className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <h2 className="text-sm text-muted-foreground">Sebaran</h2>
-            <ToggleGroup value={prov ? [prov] : []} onValueChange={(v) => setProv((v as string[])[0] ?? null)} spacing={1} className="flex-wrap" aria-label="Provinsi">
+            <ul className="flex flex-wrap gap-2" aria-label="Sebaran">
               {spread.map(([id, v]) => (
-                <ToggleGroupItem key={id} value={id} size="sm" variant="outline" className="gap-1.5">
-                  {provinceName(data, id)}
-                  <span className="text-muted-foreground tabular-nums">{formatNumber(v)}</span>
-                </ToggleGroupItem>
+                <li key={id}>
+                  <Badge variant="outline" className="h-7 gap-2 px-3" render={<a href={provincePath(data, id)} />}>
+                    {provinceName(data, id)}
+                    <span className="text-muted-foreground tabular-nums">{formatNumber(v)}</span>
+                  </Badge>
+                </li>
               ))}
-            </ToggleGroup>
+            </ul>
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm text-muted-foreground tabular-nums">{formatNumber(list.length)} formasi</span>
@@ -162,7 +164,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
               <ToggleGroupItem value="pay">Gaji</ToggleGroupItem>
             </ToggleGroup>
           </div>
-          <FormasiList key={`${major}-${prov}-${sort}-${island}`} data={data} rows={list} onOpen={openFormasi} />
+          <FormasiList key={`${major}-${sort}-${island}`} data={data} rows={list} onOpen={openFormasi} />
         </section>
       )}
     </div>
