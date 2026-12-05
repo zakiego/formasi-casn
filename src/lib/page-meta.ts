@@ -18,6 +18,7 @@ import {
   agencyListMeta,
   agencyMeta,
   formasiTitle,
+  gajiMeta,
   homeMeta,
   jurusanMeta,
   mapMeta,
@@ -72,6 +73,8 @@ function metaFor(data: Dataset, route: Route, major: number | null): PageMeta {
       const q = route.query.get("q")?.trim()
       return searchMeta(q || undefined)
     }
+    case "gaji":
+      return gajiMeta()
     case "geser":
       return swipeMeta()
     case "incaran":

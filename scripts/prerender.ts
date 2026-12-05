@@ -7,6 +7,7 @@ import { dirname, join } from "node:path"
 import {
   agencyListMeta,
   agencyMeta,
+  gajiMeta,
   homeMeta,
   jurusanMeta,
   mapMeta,
@@ -68,6 +69,7 @@ const nav: Link[] = [
   { href: "/jurusan", label: "Cek formasi sesuai jurusan" },
   { href: "/cari", label: "Cari formasi" },
   { href: "/instansi", label: "Formasi per instansi" },
+  { href: "/gaji", label: "Gaji formasi dari tertinggi" },
 ]
 
 const provinceIds = Object.keys(raw.provinces)
@@ -81,6 +83,7 @@ pages.push({ meta: homeMeta(totals(rows)), links: [...nav, ...provinceLinks] })
 pages.push({ meta: mapMeta(totals(rows), provinceIds.filter((id) => !id.startsWith("R-") && id !== "X").length), links: provinceLinks })
 pages.push({ meta: jurusanMeta(), links: nav })
 pages.push({ meta: searchMeta(), links: nav })
+pages.push({ meta: gajiMeta(), links: nav })
 pages.push({ meta: swipeMeta(), links: nav })
 pages.push({ meta: savedMeta(), links: nav })
 
