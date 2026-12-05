@@ -17,8 +17,8 @@ function write(key: string, value: unknown) {
   }
 }
 
-function createStore<T>(key: string, fallback: T) {
-  let value = read(key, fallback)
+function createStore<T>(key: string, fallback: T, normalize: (v: T) => T = (v) => v) {
+  let value = normalize(read(key, fallback))
   const subs = new Set<() => void>()
   return {
     get: () => value,
@@ -58,9 +58,13 @@ export function useOnlyMine() {
 }
 
 /** The onboarding answers besides the major, which lives in Jurusanku. */
-export type Profile = { age: string; islands: string[]; special: string[] }
+/** `provinces` narrows the chosen islands to some of their provinces (ids). Empty means the whole island. */
+export type Profile = { age: string; islands: string[]; provinces: string[]; special: string[] }
 
-const profileStore = createStore<Profile>("casn:profile", { age: "", islands: [], special: [] })
+const emptyProfile: Profile = { age: "", islands: [], provinces: [], special: [] }
+
+// Profiles saved before provinces existed lack the key.
+const profileStore = createStore<Profile>("casn:profile", emptyProfile, (v) => ({ ...emptyProfile, ...v }))
 
 export function useProfile() {
   const profile = useSyncExternalStore(profileStore.subscribe, profileStore.get)
