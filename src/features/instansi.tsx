@@ -105,21 +105,22 @@ export function InstansiFeature({ data, agency, title }: { data: Dataset; agency
 
       {desktop ? (
         <Sheet open={title != null} onOpenChange={(o) => !o && closeTitle()}>
-          <SheetContent className="w-[460px] gap-0 sm:max-w-[460px]">
+          <SheetContent initialFocus="content" className="w-[460px] gap-0 outline-none sm:max-w-[460px]">
             <SheetHeader className="pr-12">
               <SheetTitle>{title && titleCase(title)}</SheetTitle>
             </SheetHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">{list}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">{list}</div>
           </SheetContent>
         </Sheet>
       ) : (
-        <Drawer open={title != null} onOpenChange={(o) => !o && closeTitle()}>
-          <DrawerContent>
+        // The pointer driver, like the formation panel: see FormasiDetail for the iOS reason.
+        <Drawer driver="pointer" open={title != null} onOpenChange={(o) => !o && closeTitle()}>
+          <DrawerContent initialFocus="content">
             <div aria-hidden className="mx-auto mt-2 h-1 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
-            <DrawerHeader className="text-left group-data-[swipe-axis=y]/drawer-popup:text-left">
+            <DrawerHeader className="pb-3 text-left group-data-[swipe-axis=y]/drawer-popup:text-left">
               <DrawerTitle>{title && titleCase(title)}</DrawerTitle>
             </DrawerHeader>
-            <div className="overflow-y-auto px-4 pb-6">{list}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">{list}</div>
           </DrawerContent>
         </Drawer>
       )}
