@@ -59,6 +59,7 @@ function ComboboxClear({
   return (
     <ComboboxPrimitive.ComboboxClear
       render={<InputGroupButton variant="ghost" size="icon-xs" />}
+      data-combobox-clear=""
       aria-label="Hapus"
       className={cn(className)}
       {...props}
@@ -97,7 +98,7 @@ function ComboboxInput({
           <ComboboxPrimitive.ComboboxTrigger
             render={<InputGroupButton size="icon-xs" variant="ghost" />}
             aria-label="Tampilkan pilihan"
-            className="group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent [&_svg:not([class*='size-'])]:size-4"
+            className="group-has-[[data-combobox-clear]]/input-group:hidden data-pressed:bg-transparent [&_svg:not([class*='size-'])]:size-4"
             disabled={disabled}
           >
             <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
