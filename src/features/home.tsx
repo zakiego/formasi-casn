@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { ArrowRightIcon, BanknoteIcon, BookmarkIcon, Building2Icon, GraduationCapIcon, LayersIcon, MapIcon, SearchIcon } from "lucide-react"
+import { ArrowRightIcon, BanknoteIcon, BookmarkIcon, Building2Icon, CompassIcon, GraduationCapIcon, LayersIcon, MapIcon, SearchIcon } from "lucide-react"
 
 import { IndonesiaMap } from "@/components/indonesia-map"
 import { BarRow } from "@/components/shell"
@@ -27,7 +27,10 @@ export function Home({ data }: { data: Dataset }) {
   const titles = useMemo(() => new Set(rows.map((r) => r.title)).size, [rows])
   const topPay = useMemo(() => payRange(rows)[1], [rows])
 
+  // Someone with a major already gets straight to their list; the wizard is one tap away there.
+  const forYou = major != null ? "/mulai/hasil" : "/mulai"
   const features = [
+    { path: forYou, icon: CompassIcon, title: "Untukku", stat: "4 pertanyaan" },
     { path: "/peta", icon: MapIcon, title: "Peta", stat: `${formatNumber(regencies)} kab/kota` },
     { path: "/jurusan", icon: GraduationCapIcon, title: "Cek jurusan", stat: `${formatNumber(data.majors.length)} jurusan` },
     { path: "/cari", icon: SearchIcon, title: "Cari", stat: `${formatNumber(titles)} jabatan` },
@@ -60,9 +63,9 @@ export function Home({ data }: { data: Dataset }) {
             Cari jabatan, kota atau jurusan…
           </Button>
           <div className="flex flex-wrap gap-2">
-            <Button size="lg" render={<a href={href("/jurusan")} />}>
-              <GraduationCapIcon data-icon="inline-start" />
-              Cek jurusanku
+            <Button size="lg" render={<a href={href(forYou)} />}>
+              <CompassIcon data-icon="inline-start" />
+              Rekomendasi untukku
             </Button>
             <Button size="lg" variant="ghost" render={<a href={href("/peta")} />}>
               Buka peta
@@ -73,7 +76,7 @@ export function Home({ data }: { data: Dataset }) {
         <IndonesiaMap data={data} values={byProv} onSelect={(id) => go(provincePath(data, id))} className="-mx-4 sm:mx-0" />
       </section>
 
-      <section aria-label="Fitur" className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
+      <section aria-label="Fitur" className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-8">
         {features.map((f) => (
           <Item key={f.path} variant="outline" className="group flex-col items-start gap-3 bg-card p-4 hover:border-primary/40 active:bg-accent" render={<a href={href(f.path)} />}>
             <f.icon className="size-5 text-muted-foreground group-hover:text-primary" aria-hidden />
