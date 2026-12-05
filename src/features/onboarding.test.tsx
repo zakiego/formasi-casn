@@ -25,6 +25,10 @@ const row = (
   payMin: 5_000_000,
   payMax: 8_000_000,
   needsStr: false,
+  jobdesc: null,
+  requirements: [],
+  openToDisabled: false,
+  extraDocs: [],
   ...o,
 })
 
@@ -59,6 +63,8 @@ const data: Dataset = {
   majorLevels: ["S-1", "S-1"],
   types: ["UMUM", "PENYANDANG DISABILITAS"],
   provinces: { "63": "Kalimantan Selatan", "32": "Jawa Barat" },
+  jobdescs: [],
+  requirements: [],
   rows,
   totalSeats: rows.reduce((s, r) => s + r.seats, 0),
 }

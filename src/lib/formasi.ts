@@ -21,7 +21,30 @@ export type Formasi = {
   payMin: number | null
   payMax: number | null
   needsStr: boolean
+  /** Index into `Dataset.jobdescs`, or null when the agency left it empty. */
+  jobdesc: number | null
+  /** Indexes into `Dataset.requirements`: the documents to upload. */
+  requirements: number[]
+  /** Flagged by the agency as open to applicants with a disability, also outside the disability formations. */
+  openToDisabled: boolean
+  /** Extra documents this formation asks for, for the "tanpa" filter. */
+  extraDocs: ExtraDoc[]
 }
+
+/** A document a formation asks for. `tag` groups the extra ones a person might not have yet. */
+export type Requirement = { text: string; mandatory: boolean; tag: Exclude<ExtraDoc, "str"> | null }
+
+/** Extra documents a person can choose to avoid, in the order the filter shows them. */
+export const EXTRA_DOCS = [
+  { value: "str", label: "STR", long: "Surat Tanda Registrasi (STR)" },
+  { value: "bahasa", label: "TOEFL/IELTS", long: "Sertifikat bahasa (TOEFL, IELTS)" },
+  { value: "skck", label: "SKCK", long: "SKCK" },
+  { value: "lajang", label: "Belum menikah", long: "Surat belum menikah" },
+  { value: "keahlian", label: "BST/ANKAPIN", long: "Sertifikat pelaut (BST, ANKAPIN)" },
+  { value: "kesehatan", label: "Surat sehat", long: "Surat sehat, tinggi badan atau buta warna" },
+] as const
+
+export type ExtraDoc = (typeof EXTRA_DOCS)[number]["value"]
 
 export type Dataset = {
   event: string
@@ -32,6 +55,8 @@ export type Dataset = {
   majorLevels: string[]
   types: string[]
   provinces: Record<string, string>
+  jobdescs: string[]
+  requirements: Requirement[]
   rows: Formasi[]
   totalSeats: number
 }
@@ -51,6 +76,9 @@ type RawRow = [
   number | null,
   number,
   string,
+  number | null,
+  number[],
+  number,
 ]
 
 export type RawDataset = Omit<Dataset, "rows" | "totalSeats"> & { rows: RawRow[] }
@@ -73,8 +101,21 @@ export function decodeDataset(raw: RawDataset): Dataset {
     payMax: r[11],
     needsStr: r[12] === 1,
     id: r[13],
+    jobdesc: r[14] ?? null,
+    requirements: r[15] ?? [],
+    openToDisabled: r[16] === 1,
+    extraDocs: extraDocsOf(raw.requirements ?? [], r[12] === 1, r[15] ?? []),
   }))
   return { ...raw, rows, totalSeats: rows.reduce((sum, r) => sum + r.seats, 0) }
+}
+
+function extraDocsOf(requirements: Requirement[], needsStr: boolean, ids: number[]): ExtraDoc[] {
+  const out = new Set<ExtraDoc>(needsStr ? ["str"] : [])
+  for (const i of ids) {
+    const tag = requirements[i]?.tag
+    if (tag) out.add(tag)
+  }
+  return EXTRA_DOCS.map((d) => d.value).filter((v) => out.has(v))
 }
 
 let cache: Promise<Dataset> | null = null
@@ -337,13 +378,34 @@ export function inIsland(row: Formasi, islandId: string) {
   return !!isl && (isl.test(row.province) || row.province === isl.regional)
 }
 
-/** What /jurusan filters on besides the major: age, one region and the special formations shown next to the general ones. */
-export type JurusanScope = { age: number | null; island: string | null; special: string[] }
+/** The document filters any list can carry: ?tanpa=str,skck skips formations asking for those, ?disabilitas=1 keeps the ones open to disability. */
+export type DocScope = { skip: ExtraDoc[]; disabled: boolean }
 
-/** Reads ?usia=, ?wilayah= and ?khusus=. An unknown or multi-region value (from /mulai) means anywhere. */
+export function docScope(query: URLSearchParams): DocScope {
+  const asked = new Set(query.get("tanpa")?.split(","))
+  return {
+    skip: EXTRA_DOCS.map((d) => d.value).filter((v) => asked.has(v)),
+    disabled: query.get("disabilitas") === "1",
+  }
+}
+
+export function matchesDocs(row: Formasi, scope: DocScope) {
+  if (scope.disabled && !isOpenToDisabled(row)) return false
+  return !scope.skip.some((d) => row.extraDocs.includes(d))
+}
+
+export function isOpenToDisabled(row: Formasi) {
+  return row.openToDisabled || row.type === "PENYANDANG DISABILITAS"
+}
+
+/** What /jurusan filters on besides the major: age, one region, the special formations shown next to the general ones, and documents. */
+export type JurusanScope = DocScope & { age: number | null; island: string | null; special: string[] }
+
+/** Reads ?usia=, ?wilayah=, ?khusus=, ?tanpa= and ?disabilitas=. An unknown or multi-region value (from /mulai) means anywhere. */
 export function jurusanScope(query: URLSearchParams): JurusanScope {
   const age = query.get("usia")?.replace(/\D/g, "").slice(0, 2)
   return {
+    ...docScope(query),
     age: age ? Number(age) : null,
     island: ISLANDS.find((i) => i.id === query.get("wilayah"))?.id ?? null,
     special: query.get("khusus")?.split(",").filter(Boolean) ?? [],
@@ -351,7 +413,18 @@ export function jurusanScope(query: URLSearchParams): JurusanScope {
 }
 
 export function matchesScope(row: Formasi, scope: JurusanScope) {
-  return matchesAge(row, scope.age) && (!scope.island || inIsland(row, scope.island)) && (row.type === "UMUM" || scope.special.includes(row.type))
+  return (
+    matchesAge(row, scope.age) &&
+    (!scope.island || inIsland(row, scope.island)) &&
+    (row.type === "UMUM" || scope.special.includes(row.type)) &&
+    matchesDocs(row, scope)
+  )
+}
+
+/** The document filters in words, e.g. ["tanpa SKCK, STR", "terbuka untuk disabilitas"]. */
+export function docWords(scope: DocScope) {
+  const skip = EXTRA_DOCS.filter((d) => scope.skip.includes(d.value)).map((d) => d.label)
+  return [skip.length > 0 && `tanpa ${skip.join(", ")}`, scope.disabled && "terbuka untuk disabilitas"].filter((w): w is string => !!w)
 }
 
 /** The scope in words, e.g. ["umur 27", "di Kalimantan", "termasuk Cumlaude"]. Empty when nothing is set. */
@@ -362,6 +435,7 @@ export function scopeWords(scope: JurusanScope) {
     scope.age != null && `umur ${scope.age}`,
     island && `di ${island.label}`,
     special.length > 0 && `termasuk ${special.join(", ")}`,
+    ...docWords(scope),
   ].filter((w): w is string => !!w)
 }
 

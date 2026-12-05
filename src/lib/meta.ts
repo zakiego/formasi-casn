@@ -32,7 +32,7 @@ export function ogImagePath(path: string) {
 export const OG_ORIGIN = "https://casn-og.zakiego.com"
 
 // Query params that change what a page shows. Sort order and the dev fixtures don't.
-const SHARE_PARAMS: Record<string, string[]> = { cari: ["q"], jurusan: ["jurusan", "usia", "wilayah", "khusus"], instansi: ["t"] }
+const SHARE_PARAMS: Record<string, string[]> = { cari: ["q"], jurusan: ["jurusan", "usia", "wilayah", "khusus", "tanpa", "disabilitas"], instansi: ["t"] }
 
 /** The part of a query that gets its own share card, in a fixed order so caches line up. "" when none. */
 export function shareQuery(path: string, query: URLSearchParams) {

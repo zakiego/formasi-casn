@@ -22,6 +22,10 @@ const row = (key: number, title: string, majors: number[]): Formasi => ({
   payMin: 5_000_000,
   payMax: 8_000_000,
   needsStr: false,
+  jobdesc: null,
+  requirements: [],
+  openToDisabled: false,
+  extraDocs: [],
 })
 
 const rows = [row(0, "Polisi Kehutanan Pemula", [0]), row(1, "Penyuluh Pertanian", [1])]
@@ -35,6 +39,8 @@ const data: Dataset = {
   majorLevels: ["S-1", "S-1"],
   types: ["UMUM"],
   provinces: { "63": "Kalimantan Selatan" },
+  jobdescs: [],
+  requirements: [],
   rows,
   totalSeats: 2,
 }

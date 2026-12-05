@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "@/components/ui/toast"
 import { href } from "@/lib/router"
 import { useMajor, useSaved } from "@/lib/store"
-import { agencyShort, formatAge, formatNumber, formatPay, matchesMajor, placeLabel, titleCase, type Dataset, type Formasi } from "@/lib/formasi"
+import { agencyShort, EXTRA_DOCS, formatAge, formatNumber, formatPay, isOpenToDisabled, matchesMajor, placeLabel, titleCase, type Dataset, type Formasi } from "@/lib/formasi"
 import { sum } from "./common"
 
 const MAX_COMPARE = 3
@@ -60,6 +60,8 @@ export function SavedFeature({ data }: { data: Dataset }) {
     ["Usia", (r) => formatAge(r.ageMin, r.ageMax)],
     ["Jenis", (r) => titleCase(r.type)],
     ["Jurusan diterima", (r) => String(r.majors.length)],
+    ["Syarat tambahan", (r) => EXTRA_DOCS.filter((d) => r.extraDocs.includes(d.value)).map((d) => d.label).join(", ") || "–"],
+    ["Disabilitas", (r) => (isOpenToDisabled(r) ? "Terbuka" : "–")],
     ...(major != null ? [["Cocok jurusanku", (r: Formasi) => (matchesMajor(r, major) ? "Ya" : "Tidak")] as [string, (r: Formasi) => string]] : []),
   ]
 
