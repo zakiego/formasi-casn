@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import {
   ArrowUpRightIcon,
   BanknoteIcon,
@@ -25,8 +25,11 @@ import {
   formatNumber,
   formatPay,
   majorLabel,
+  majorPath,
   placeLabel,
   regencyPath,
+  provinceName,
+  provincePath,
   titleCase,
   type Dataset,
   type Formasi,
@@ -48,12 +51,32 @@ export const openFormasi = (row: Formasi) => setParam("f", String(row.key))
 
 const SSCASN_URL = "https://daftar-sscasn.bkn.go.id/login"
 
+const placeLink = "underline decoration-current/30 underline-offset-2 transition-colors hover:decoration-current focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
+
+/** Kab/kota and province, each a link to its own page. */
+function Place({ data, row }: { data: Dataset; row: Formasi }): ReactNode {
+  const prov = (
+    <a href={provincePath(data, row.province)} className={placeLink}>
+      {provinceName(data, row.province)}
+    </a>
+  )
+  if (!row.regency) return prov
+  return (
+    <>
+      <a href={regencyPath(data, row.province, row.regency)} className={placeLink}>
+        {row.regency}
+      </a>
+      , {prov}
+    </>
+  )
+}
+
 function Facts({ data, row }: { data: Dataset; row: Formasi }) {
   const facts = [
     { icon: UsersIcon, label: "Kebutuhan", value: `${formatNumber(row.seats)} orang` },
     { icon: BanknoteIcon, label: "Penghasilan", value: formatPay(row.payMin, row.payMax) },
     { icon: CalendarIcon, label: "Usia", value: formatAge(row.ageMin, row.ageMax) },
-    { icon: MapPinIcon, label: "Penempatan", value: placeLabel(data, row) },
+    { icon: MapPinIcon, label: "Penempatan", value: <Place data={data} row={row} /> },
   ]
   return (
     <dl className="grid grid-cols-2 gap-4">
@@ -78,7 +101,7 @@ function Majors({ data, row }: { data: Dataset; row: Formasi }) {
   const rest = all.slice(6)
   const chip = (m: { id: number; label: string }) => (
     <li key={m.id}>
-      <Badge variant={m.id === major ? "default" : "secondary"} className="h-auto max-w-full text-left whitespace-normal">
+      <Badge variant={m.id === major ? "default" : "secondary"} className="h-auto max-w-full text-left whitespace-normal" render={<a href={majorPath(data, m.id)} />}>
         {m.label}
       </Badge>
     </li>
@@ -147,6 +170,8 @@ function Body({ data, row }: { data: Dataset; row: Formasi }) {
       <Facts data={data} row={row} />
       {row.regency && (
         <Button variant="link" size="sm" className="h-auto self-start px-0 text-left whitespace-normal" render={<a href={regencyPath(data, row.province, row.regency)} />}>
+  provinceName,
+  provincePath,
           <MapPinIcon data-icon="inline-start" />
           Semua formasi di {row.regency}
         </Button>
