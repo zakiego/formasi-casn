@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from "react"
+import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import { SearchIcon, SearchXIcon } from "lucide-react"
 
 import { openFormasi } from "@/components/formasi-detail"
@@ -17,7 +17,11 @@ import {
   formatNumber,
   formatPay,
   normalize,
+  provinceFromSlug,
   provinceName,
+  provincePath,
+  regencyFromSlug,
+  regencyPath,
   seatsBy,
   SPECIAL_PLACES,
   type Dataset,
@@ -38,7 +42,7 @@ function Crumbs({ data, prov, reg }: { data: Dataset; prov?: string; reg?: strin
           <>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              {reg ? <BreadcrumbLink href={href(`/peta/${prov}`)}>{provinceName(data, prov)}</BreadcrumbLink> : <BreadcrumbPage>{provinceName(data, prov)}</BreadcrumbPage>}
+              {reg ? <BreadcrumbLink href={provincePath(data, prov)}>{provinceName(data, prov)}</BreadcrumbLink> : <BreadcrumbPage>{provinceName(data, prov)}</BreadcrumbPage>}
             </BreadcrumbItem>
           </>
         )}
@@ -134,11 +138,11 @@ function Overview({ data, rows }: { data: Dataset; rows: Formasi[] }) {
         <PageTitle sub={`${formatNumber(sum(rows))} kursi di ${ranking.length} provinsi`}>Pilih provinsi</PageTitle>
         <MineSwitch data={data} />
       </div>
-      <IndonesiaMap data={data} values={by} onSelect={(id) => go(`/peta/${id}`)} className="-mx-4 sm:mx-0" />
+      <IndonesiaMap data={data} values={by} onSelect={(id) => go(provincePath(data, id))} className="-mx-4 sm:mx-0" />
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 text-xs text-muted-foreground">Lintas provinsi</span>
         {SPECIAL_PLACES.map((id) => (
-          <Badge key={id} variant="outline" className="h-7 gap-2 px-3 hover:bg-accent" render={<a href={href(`/peta/${id}`)} />}>
+          <Badge key={id} variant="outline" className="h-7 gap-2 px-3 hover:bg-accent" render={<a href={provincePath(data, id)} />}>
             {provinceName(data, id).replace("Regional ", "")}
             <span className="text-muted-foreground tabular-nums">{formatNumber(by.get(id) ?? 0)}</span>
           </Badge>
@@ -150,7 +154,7 @@ function Overview({ data, rows }: { data: Dataset; rows: Formasi[] }) {
         </CardHeader>
         <CardContent className="grid gap-x-6 gap-y-1 px-2 md:grid-cols-2">
           {ranking.map(([id, v], i) => (
-            <BarRow key={id} rank={i + 1} label={provinceName(data, id)} value={v} max={ranking[0][1]} href={href(`/peta/${id}`)} />
+            <BarRow key={id} rank={i + 1} label={provinceName(data, id)} value={v} max={ranking[0][1]} href={provincePath(data, id)} />
           ))}
         </CardContent>
       </Card>
@@ -188,7 +192,7 @@ function Province({ data, rows, prov }: { data: Dataset; rows: Formasi[]; prov: 
                   meta={`${formatNumber(count.get(reg) ?? 0)} formasi`}
                   value={v}
                   max={regs[0][1]}
-                  href={href(`/peta/${prov}/${encodeURIComponent(reg)}`)}
+                  href={regencyPath(data, prov, reg === PROVINCE_LEVEL ? "" : reg)}
                 />
               ))}
             </CardContent>
@@ -220,7 +224,7 @@ function Regency({ data, rows, prov, reg }: { data: Dataset; rows: Formasi[]; pr
           <h2 className="text-sm text-muted-foreground">Kab/kota lain di {provinceName(data, prov)}</h2>
           <div className="flex flex-wrap gap-2">
             {siblings.map(([r, v]) => (
-              <Badge key={r} variant="outline" className="h-7 gap-2 px-3 hover:bg-accent" render={<a href={href(`/peta/${prov}/${encodeURIComponent(r)}`)} />}>
+              <Badge key={r} variant="outline" className="h-7 gap-2 px-3 hover:bg-accent" render={<a href={regencyPath(data, prov, r)} />}>
                 {r.replace(/^Kab\. /, "")}
                 <span className="text-muted-foreground tabular-nums">{formatNumber(v)}</span>
               </Badge>
@@ -232,10 +236,35 @@ function Regency({ data, rows, prov, reg }: { data: Dataset; rows: Formasi[]; pr
   )
 }
 
+function NotFound() {
+  return (
+    <div className="mx-auto max-w-md px-4 py-16">
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <SearchXIcon />
+          </EmptyMedia>
+          <EmptyTitle>Wilayah tidak ditemukan</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
+    </div>
+  )
+}
+
 export function MapFeature({ data, segments }: { data: Dataset; segments: string[] }) {
   const rows = useScopedRows(data)
-  const [, prov, reg] = segments
-  if (prov && reg) return <Regency data={data} rows={rows} prov={prov} reg={reg} />
+  const [, provSlug, regSlug] = segments
+  const prov = provSlug ? provinceFromSlug(data, provSlug) : null
+  const reg = prov != null && regSlug ? regencyFromSlug(data, prov, regSlug) : null
+
+  // Old links used province ids and full names; settle on the slug URL.
+  const canonical = prov == null ? null : regSlug && reg != null ? regencyPath(data, prov, reg) : regSlug ? null : provincePath(data, prov)
+  useEffect(() => {
+    if (canonical && canonical !== location.pathname) history.replaceState(null, "", canonical + location.search)
+  }, [canonical])
+
+  if (provSlug && prov == null) return <NotFound />
+  if (prov && regSlug) return reg == null ? <NotFound /> : <Regency data={data} rows={rows} prov={prov} reg={reg || PROVINCE_LEVEL} />
   if (prov) return <Province data={data} rows={rows} prov={prov} />
   return <Overview data={data} rows={rows} />
 }

@@ -6,9 +6,9 @@ import { AgencyLogo, FormasiList, PageTitle } from "@/components/shell"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { href, setParam } from "@/lib/router"
+import { go, href, setParam } from "@/lib/router"
 import { squarify, useSize, type Node, type Rect } from "@/lib/treemap"
-import { agencyShort, formatNumber, hueOf, titleCase, type Dataset } from "@/lib/formasi"
+import { agencyPath, agencyShort, formatNumber, hueOf, titleCase, type Dataset } from "@/lib/formasi"
 import { MineSwitch, sum, useScopedRows } from "./common"
 
 const shortTitle = (t: string) => titleCase(t.includes(" - ") ? t.split(" - ").slice(1).join(" - ") : t)
@@ -41,7 +41,7 @@ export function InstansiFeature({ data, agency, title }: { data: Dataset; agency
   const pick = (r: Rect) => {
     if (r.key === "__rest") return
     setOrigin(`${r.x + r.w / 2}px ${r.y + r.h / 2}px`)
-    if (!agency) setParam("a", r.key)
+    if (!agency) go(agencyPath(r.key))
     else setParam("t", r.key)
   }
   const closeTitle = () => setParam("t", null)

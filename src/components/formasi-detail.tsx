@@ -18,7 +18,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, D
 import { Separator } from "@/components/ui/separator"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { toast } from "@/components/ui/toast"
-import { href, setParam } from "@/lib/router"
+import { setParam } from "@/lib/router"
 import { useMajor, useSaved } from "@/lib/store"
 import {
   formatAge,
@@ -26,6 +26,7 @@ import {
   formatPay,
   majorLabel,
   placeLabel,
+  regencyPath,
   titleCase,
   type Dataset,
   type Formasi,
@@ -145,7 +146,7 @@ function Body({ data, row }: { data: Dataset; row: Formasi }) {
       )}
       <Facts data={data} row={row} />
       {row.regency && (
-        <Button variant="link" size="sm" className="h-auto self-start px-0 text-left whitespace-normal" render={<a href={href(`/peta/${row.province}/${encodeURIComponent(row.regency)}`)} />}>
+        <Button variant="link" size="sm" className="h-auto self-start px-0 text-left whitespace-normal" render={<a href={regencyPath(data, row.province, row.regency)} />}>
           <MapPinIcon data-icon="inline-start" />
           Semua formasi di {row.regency}
         </Button>

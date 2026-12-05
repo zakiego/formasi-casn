@@ -19,7 +19,7 @@ import { Kbd } from "@/components/ui/kbd"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { go, useRoute } from "@/lib/router"
 import { useMajor, useSaved } from "@/lib/store"
-import { agencyShort, majorLabel, normalize, provinceName, titleCase, type Dataset } from "@/lib/formasi"
+import { agencyPath, agencyShort, majorLabel, normalize, provinceName, provincePath, regencyPath, titleCase, type Dataset } from "@/lib/formasi"
 import { cn } from "@/lib/utils"
 
 export const NAV = [
@@ -82,16 +82,16 @@ function JumpPalette({ data, open, onOpenChange }: { data: Dataset; open: boolea
     const take = <T,>(xs: T[], f: (x: T) => boolean, k: number) => xs.filter(f).slice(0, k)
     return [
       ...take(index.provinces, ([, name]) => m(name), 4).map(([id, name]) => ({
-        key: `p${id}`, group: "Provinsi", label: name, icon: MapIcon, run: () => go(`/peta/${id}`),
+        key: `p${id}`, group: "Provinsi", label: name, icon: MapIcon, run: () => go(provincePath(data, id)),
       })),
       ...take(index.regencies, ([reg]) => m(reg), 5).map(([reg, prov]) => ({
-        key: `r${reg}`, group: "Kab/kota", label: reg, meta: provinceName(data, prov), icon: MapPinIcon, run: () => go(`/peta/${prov}/${encodeURIComponent(reg)}`),
+        key: `r${reg}`, group: "Kab/kota", label: reg, meta: provinceName(data, prov), icon: MapPinIcon, run: () => go(regencyPath(data, prov, reg)),
       })),
       ...take(index.titles, (t) => m(t), 5).map((t) => ({
         key: `t${t}`, group: "Jabatan", label: titleCase(t), icon: BriefcaseIcon, run: () => go("/cari", { q: t }),
       })),
       ...take(data.agencies, (a) => m(a) || m(agencyShort(a)), 3).map((a) => ({
-        key: `a${a}`, group: "Instansi", label: agencyShort(a), meta: a !== agencyShort(a) ? a : undefined, icon: Building2Icon, run: () => go("/instansi", { a }),
+        key: `a${a}`, group: "Instansi", label: agencyShort(a), meta: a !== agencyShort(a) ? a : undefined, icon: Building2Icon, run: () => go(agencyPath(a)),
       })),
       ...take(data.majors.map((s, i) => [s, i] as const), ([s]) => m(s), 5).map(([s, i]) => ({
         key: `m${i}`, group: "Jurusan", label: majorLabel(s), icon: GraduationCapIcon, run: () => { setMajor(i); go("/jurusan") },
@@ -141,16 +141,12 @@ export function AppShell({ data, children }: { data: Dataset | null; children: R
     return () => document.removeEventListener("keydown", onKey)
   }, [])
 
-  useEffect(() => {
-    const label = NAV.find((n) => n.path === current)?.label
-    document.title = current === "/" || !label ? "Formasi CASN 2026" : `${label} · Formasi CASN 2026`
-  }, [current])
 
   return (
     <div className="min-h-svh bg-[radial-gradient(120%_60%_at_50%_0%,var(--app-glow)_0%,var(--background)_60%)] pb-20 md:pb-0">
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
-          <a href="#/" className="flex shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50" aria-label="Formasi CASN 2026, beranda">
+          <a href="/" className="flex shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50" aria-label="Formasi CASN 2026, beranda">
             <Mark className="size-6" />
             <span className="hidden text-sm font-semibold sm:inline">Formasi CASN</span>
           </a>
@@ -172,7 +168,7 @@ export function AppShell({ data, children }: { data: Dataset | null; children: R
             {NAV.map((n) => (
               <a
                 key={n.path}
-                href={`#${n.path}`}
+                href={n.path}
                 aria-current={current === n.path ? "page" : undefined}
                 className="relative flex items-center gap-1.5 rounded-md px-2 text-sm font-medium text-muted-foreground outline-none after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:rounded-full after:bg-foreground after:opacity-0 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 aria-[current=page]:text-foreground aria-[current=page]:after:opacity-100 [&_svg]:size-4"
               >
@@ -194,7 +190,7 @@ export function AppShell({ data, children }: { data: Dataset | null; children: R
             return (
               <a
                 key={n.path}
-                href={`#${n.path}`}
+                href={n.path}
                 aria-current={active ? "page" : undefined}
                 className={cn("relative flex flex-col items-center gap-1 py-2.5 text-[11px] outline-none select-none [-webkit-tap-highlight-color:transparent]", active ? "text-foreground" : "text-muted-foreground")}
               >

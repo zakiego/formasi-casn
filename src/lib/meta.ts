@@ -1,0 +1,117 @@
+// Page titles, descriptions and URL slugs. No imports, so the prerender script
+// (plain Node with type stripping) can load it as well as the app.
+
+export const SITE = "Formasi CASN 2026"
+export const ORIGIN = "https://casn.zakiego.com"
+
+export type PageMeta = { title: string; description: string; path: string; noindex?: boolean }
+
+export type Totals = { seats: number; formasi: number; agencies: number }
+
+const nf = new Intl.NumberFormat("id-ID")
+const n = (v: number) => nf.format(v)
+
+export function slugify(s: string) {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/&/g, " dan ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+}
+
+const withSite = (title: string) => `${title} · ${SITE}`
+
+export function homeMeta(t: Totals): PageMeta {
+  return {
+    path: "/",
+    title: `Formasi CPNS 2026: ${n(t.seats)} Kursi per Provinsi, Kab/Kota dan Jurusan`,
+    description: `Cari ${n(t.formasi)} formasi Seleksi CASN Nasional 2026 dari ${t.agencies} instansi. Telusuri lewat peta sampai kab/kota, cek jurusanmu, atau cari jabatan. Bukan situs resmi.`,
+  }
+}
+
+export function mapMeta(t: Totals, provinces: number): PageMeta {
+  return {
+    path: "/peta",
+    title: withSite("Peta Formasi CPNS 2026 per Provinsi"),
+    description: `${n(t.seats)} kursi CASN 2026 di ${provinces} provinsi. Pilih provinsi untuk melihat formasi per kab/kota, gaji dan syarat jurusan.`,
+  }
+}
+
+export function provinceMeta(name: string, slug: string, t: Totals, regencies: number): PageMeta {
+  return {
+    path: `/peta/${slug}`,
+    title: withSite(`Formasi CPNS 2026 ${name} (${n(t.seats)} Kursi)`),
+    description: `${n(t.formasi)} formasi dan ${n(t.seats)} kursi CASN 2026 di ${name} dari ${t.agencies} instansi${regencies ? `, tersebar di ${regencies} kab/kota` : ""}. Lihat jabatan, gaji, usia dan syarat jurusan.`,
+  }
+}
+
+export function regencyMeta(name: string, province: string, path: string, t: Totals): PageMeta {
+  return {
+    path,
+    title: withSite(`Formasi CPNS 2026 ${name}, ${province} (${n(t.seats)} Kursi)`),
+    description: `${n(t.formasi)} formasi dan ${n(t.seats)} kursi CASN 2026 di ${name}, ${province}, dari ${t.agencies} instansi. Lihat jabatan, unit kerja, gaji dan syarat jurusan.`,
+  }
+}
+
+export function agencyListMeta(t: Totals): PageMeta {
+  return {
+    path: "/instansi",
+    title: withSite("Formasi CPNS 2026 per Instansi"),
+    description: `${n(t.seats)} kursi CASN 2026 dari ${t.agencies} instansi pusat, dari Kemenhut sampai Mahkamah Agung. Pilih instansi untuk melihat jabatan dan kursinya.`,
+  }
+}
+
+export function agencyMeta(name: string, slug: string, t: Totals, titles: number): PageMeta {
+  return {
+    path: `/instansi/${slug}`,
+    title: withSite(`Formasi CPNS 2026 ${name} (${n(t.seats)} Kursi)`),
+    description: `${n(t.formasi)} formasi dan ${n(t.seats)} kursi CASN 2026 di ${name}, untuk ${titles} jabatan. Lihat penempatan, gaji dan syarat jurusan.`,
+  }
+}
+
+export function jurusanMeta(major?: string, t?: Totals): PageMeta {
+  if (major && t)
+    return {
+      path: "/jurusan",
+      title: withSite(`Formasi CPNS 2026 untuk ${major} (${n(t.seats)} Kursi)`),
+      description: `${n(t.formasi)} formasi CASN 2026 menerima ${major}. Lihat sebarannya per provinsi, gaji dan usia maksimal.`,
+    }
+  return {
+    path: "/jurusan",
+    title: withSite("Cek Formasi CPNS 2026 Sesuai Jurusan"),
+    description: "Isi jurusan, usia dan wilayah, lalu lihat formasi CASN 2026 yang bisa kamu lamar beserta jumlah kursinya.",
+  }
+}
+
+export function searchMeta(q?: string, count?: number): PageMeta {
+  if (q)
+    return {
+      path: "/cari",
+      title: withSite(`Formasi CPNS 2026 “${q}”`),
+      description: `${n(count ?? 0)} formasi CASN 2026 cocok dengan “${q}”.`,
+    }
+  return {
+    path: "/cari",
+    title: withSite("Cari Formasi CPNS 2026"),
+    description: "Cari formasi CASN 2026 dengan jabatan, jurusan, jenjang atau kota, misalnya “s1 akuntansi jawa barat”.",
+  }
+}
+
+export const swipeMeta = (): PageMeta => ({
+  path: "/geser",
+  title: withSite("Geser Formasi CPNS 2026"),
+  description: "Geser kartu formasi CASN 2026: kanan untuk simpan, kiri untuk lewati, lalu bandingkan pilihanmu.",
+})
+
+export const savedMeta = (): PageMeta => ({
+  path: "/incaran",
+  title: withSite("Formasi Incaran"),
+  description: "Formasi CASN 2026 yang kamu simpan, dibandingkan berdampingan.",
+  noindex: true,
+})
+
+export function formasiTitle(title: string, agency: string, place: string) {
+  return withSite(`${title}, ${agency} · ${place}`)
+}

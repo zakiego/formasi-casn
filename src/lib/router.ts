@@ -1,45 +1,90 @@
 import { useEffect, useSyncExternalStore } from "react"
 
+const EVENT = "locationchange"
+
 function subscribe(fn: () => void) {
-  window.addEventListener("hashchange", fn)
-  return () => window.removeEventListener("hashchange", fn)
+  window.addEventListener("popstate", fn)
+  window.addEventListener(EVENT, fn)
+  return () => {
+    window.removeEventListener("popstate", fn)
+    window.removeEventListener(EVENT, fn)
+  }
 }
 
-const getHash = () => location.hash || "#/"
+const getLocation = () => location.pathname + location.search
 
 export type Route = { segments: string[]; query: URLSearchParams; path: string }
 
-export function parse(hash: string): Route {
-  const raw = hash.replace(/^#/, "") || "/"
-  const [pathPart, queryPart = ""] = raw.split("?")
-  const segments = pathPart.split("/").filter(Boolean).map(decodeURIComponent)
+export function parse(url: string): Route {
+  const [pathPart, queryPart = ""] = url.split("?")
+  const segments = pathPart.split("/").filter(Boolean).map((s) => {
+    try {
+      return decodeURIComponent(s)
+    } catch {
+      return s
+    }
+  })
   return { segments, query: new URLSearchParams(queryPart), path: "/" + segments.join("/") }
 }
 
 export function useRoute(): Route {
-  const hash = useSyncExternalStore(subscribe, getHash)
-  return parse(hash)
+  return parse(useSyncExternalStore(subscribe, getLocation))
 }
+
+const notify = () => window.dispatchEvent(new Event(EVENT))
 
 export function href(path: string, query?: Record<string, string | number | null | undefined>) {
   const q = new URLSearchParams()
   for (const [k, v] of Object.entries(query ?? {})) if (v != null && v !== "") q.set(k, String(v))
   const qs = q.toString()
-  return `#${path}${qs ? `?${qs}` : ""}`
+  return `${path}${qs ? `?${qs}` : ""}`
 }
 
 export function go(path: string, query?: Record<string, string | number | null | undefined>) {
-  location.hash = href(path, query)
+  history.pushState(null, "", href(path, query))
+  notify()
 }
 
 /** Set or clear one query param on the current route without adding history. */
 export function setParam(key: string, value: string | null) {
-  const r = parse(getHash())
-  if (value == null || value === "") r.query.delete(key)
-  else r.query.set(key, value)
-  const qs = r.query.toString()
-  history.replaceState(null, "", `#${r.path}${qs ? `?${qs}` : ""}`)
-  window.dispatchEvent(new HashChangeEvent("hashchange"))
+  const q = new URLSearchParams(location.search)
+  if (value == null || value === "") q.delete(key)
+  else q.set(key, value)
+  const qs = q.toString()
+  history.replaceState(null, "", `${location.pathname}${qs ? `?${qs}` : ""}`)
+  notify()
+}
+
+/** Old links used hash routes (#/peta/63); move them to the path once on load. */
+export function upgradeHashRoute() {
+  if (location.hash.startsWith("#/")) {
+    const legacy = location.hash.slice(1)
+    const [path, hashQuery = ""] = legacy.split("?")
+    const q = new URLSearchParams(location.search)
+    for (const [k, v] of new URLSearchParams(hashQuery)) q.set(k, v)
+    const qs = q.toString()
+    history.replaceState(null, "", `${path}${qs ? `?${qs}` : ""}`)
+  }
+}
+
+/** Same-origin link clicks navigate in place instead of reloading the page. */
+export function useLinkInterception() {
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = (e.target as Element | null)?.closest?.("a")
+      if (!a || a.target || a.hasAttribute("download")) return
+      const url = new URL(a.href, location.href)
+      if (url.origin !== location.origin || /\.(json|png|webp|svg|xml|txt)$/.test(url.pathname)) return
+      e.preventDefault()
+      if (url.pathname + url.search !== getLocation()) {
+        history.pushState(null, "", url.pathname + url.search)
+        notify()
+      }
+    }
+    document.addEventListener("click", onClick)
+    return () => document.removeEventListener("click", onClick)
+  }, [])
 }
 
 export function useScrollTopOnPath(path: string) {

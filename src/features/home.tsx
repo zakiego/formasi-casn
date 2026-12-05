@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
 import { go, href } from "@/lib/router"
 import { useMajor, useSaved } from "@/lib/store"
-import { formatNumber, majorLabel, provinceName, seatsBy, titleCase, type Dataset } from "@/lib/formasi"
+import { formatNumber, majorLabel, provinceName, provincePath, regencyPath, seatsBy, titleCase, type Dataset } from "@/lib/formasi"
 import { sum, useScopedRows } from "./common"
 
 export function Home({ data }: { data: Dataset }) {
@@ -68,7 +68,7 @@ export function Home({ data }: { data: Dataset }) {
             </Button>
           </div>
         </div>
-        <IndonesiaMap data={data} values={byProv} onSelect={(id) => go(`/peta/${id}`)} className="-mx-4 sm:mx-0" />
+        <IndonesiaMap data={data} values={byProv} onSelect={(id) => go(provincePath(data, id))} className="-mx-4 sm:mx-0" />
       </section>
 
       <section aria-label="Fitur" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
@@ -91,7 +91,7 @@ export function Home({ data }: { data: Dataset }) {
           <CardContent className="flex flex-col gap-1 px-2">
             {topReg.map(([key, v], i) => {
               const [prov, reg] = key.split("|")
-              return <BarRow key={key} rank={i + 1} label={reg} meta={provinceName(data, prov)} value={v} max={topReg[0][1]} href={href(`/peta/${prov}/${encodeURIComponent(reg)}`)} />
+              return <BarRow key={key} rank={i + 1} label={reg} meta={provinceName(data, prov)} value={v} max={topReg[0][1]} href={regencyPath(data, prov, reg)} />
             })}
           </CardContent>
         </Card>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
 
+import { slugify } from "./meta"
+
 export type Formasi = {
   key: number
   id: string
@@ -343,4 +345,39 @@ const AGENCY_LOGO: Record<string, string> = {
 export function agencyLogo(name: string) {
   const file = AGENCY_LOGO[name]
   return file ? `/logos/${file}` : null
+}
+
+export const PROVINCE_LEVEL_SLUG = "tingkat-provinsi"
+
+export function provinceSlug(data: Dataset, id: string) {
+  return slugify(provinceName(data, id))
+}
+
+/** Accepts a slug, or a province id from old links. */
+export function provinceFromSlug(data: Dataset, slug: string) {
+  if (data.provinces[slug]) return slug
+  return Object.keys(data.provinces).find((id) => provinceSlug(data, id) === slug) ?? null
+}
+
+/** Accepts a slug, or the full name from old links. Returns "" for the province level. */
+export function regencyFromSlug(data: Dataset, prov: string, slug: string) {
+  if (slug === PROVINCE_LEVEL_SLUG || slug === "__prov") return ""
+  for (const r of data.rows) if (r.province === prov && r.regency && (slugify(r.regency) === slug || r.regency === slug)) return r.regency
+  return null
+}
+
+export function agencyFromSlug(data: Dataset, slug: string) {
+  return data.agencies.find((a) => slugify(a) === slug || a === slug) ?? null
+}
+
+export function provincePath(data: Dataset, id: string) {
+  return `/peta/${provinceSlug(data, id)}`
+}
+
+export function regencyPath(data: Dataset, id: string, regency: string) {
+  return `${provincePath(data, id)}/${regency ? slugify(regency) : PROVINCE_LEVEL_SLUG}`
+}
+
+export function agencyPath(agency: string) {
+  return `/instansi/${slugify(agency)}`
 }

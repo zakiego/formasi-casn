@@ -13,8 +13,10 @@ import { MapFeature } from "@/features/map"
 import { SavedFeature } from "@/features/saved"
 import { SearchFeature } from "@/features/search"
 import { SwipeFeature } from "@/features/swipe"
-import { useFormasi, type Dataset } from "@/lib/formasi"
-import { useRoute, useScrollTopOnPath, type Route } from "@/lib/router"
+import { agencyFromSlug, useFormasi, type Dataset } from "@/lib/formasi"
+import { usePageMeta } from "@/lib/page-meta"
+import { useLinkInterception, useRoute, useScrollTopOnPath, type Route } from "@/lib/router"
+import { useMajor } from "@/lib/store"
 
 function Screen({ data, route }: { data: Dataset; route: Route }) {
   const [first] = route.segments
@@ -26,7 +28,7 @@ function Screen({ data, route }: { data: Dataset; route: Route }) {
     case "cari":
       return <SearchFeature data={data} initial={route.query.get("q") ?? ""} />
     case "instansi":
-      return <InstansiFeature data={data} agency={route.query.get("a")} title={route.query.get("t")} />
+      return <InstansiFeature data={data} agency={route.segments[1] ? agencyFromSlug(data, route.segments[1]) : null} title={route.query.get("t")} />
     case "geser":
       return <SwipeFeature data={data} />
     case "incaran":
@@ -87,6 +89,9 @@ export function App() {
   const data = state.status === "ready" ? state.data : null
   const key = route.query.get("f")
   const detail = data && key != null ? (data.rows[Number(key)] ?? null) : null
+  const [major] = useMajor()
+  useLinkInterception()
+  usePageMeta(data, route, major, detail)
 
   return (
     <Toaster>

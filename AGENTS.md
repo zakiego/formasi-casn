@@ -11,7 +11,9 @@ src/
   components/          app shell (nav, ⌘K jump palette, Jurusanku), formasi detail, Indonesia map, rows, major picker
   components/ui/       shadcn components on the ui-sdk base (components.json style ui-sdk-nova)
   lib/formasi.ts       data loader, types, formatting, province centroids, agency names and logos
-  lib/router.ts        hash router (#/peta/63?f=123) and query params
+  lib/router.ts        path router (/peta/kalimantan-selatan?f=123), query params, link interception, old #/ links
+  lib/meta.ts          page titles, descriptions and slugs, shared by the app and scripts/prerender.ts
+  lib/page-meta.ts     sets <title>, description, canonical and share tags as the route changes
   lib/store.ts         Jurusanku, the only-mine switch and the saved list, kept in localStorage
 public/formasi.json    the dataset, built by scripts/fetch-data.sh
 public/logos/          agency logos from sscasn.bkn.go.id
@@ -26,6 +28,7 @@ docs/style/            the shared writing, code, ui and git rules
 - Light only, on the Kertas palette (warm paper, deep teal accent). Colors come from the `:root` tokens in `src/index.css`. The font is Inter Variable.
 - Every feature respects Jurusanku through `useScopedRows`. A new list of formations goes through it too.
 - Filters that change what a page shows live in the URL (`setParam`), so a link can be shared.
+- Pages have path URLs with slugs (`/peta/<province>/<kab-kota>`, `/instansi/<agency>`). `pnpm build` runs `scripts/prerender.ts`, which writes one HTML file per page with its own title, description, canonical and a hidden summary with links, plus `sitemap.xml`. A new kind of page needs a meta function in `src/lib/meta.ts` and a line in the prerender script.
 - Province comes from parsing the location text in `scripts/build-data.py`. Rows it can't place are "Ditentukan instansi", and units that span several provinces are "Regional <area>". Never guess a province.
 - The site works at 320px wide with no sideways scroll.
 - Code is in English. Visible copy is Indonesian.
@@ -37,13 +40,13 @@ pnpm install
 pnpm dev                          # dev server at http://localhost:5173
 pnpm typecheck                    # tsc on the app config
 pnpm test                         # vitest, including the ui-sdk agent test
-pnpm build                        # static output in dist/
+pnpm build                        # static output in dist/, plus the prerendered pages and sitemap
 bash scripts/fetch-data.sh        # refresh public/formasi.json from the SSCASN API
 bash scripts/check-style.sh       # writing rules (pnpm check:style)
 bash scripts/check-style.test.sh  # the style check's self-test
 ```
 
-Deploying is manual: `pnpm build`, then `wrangler deploy` on the Zakiego Lab account. Merging to `main` doesn't deploy.
+Pushing to `main` deploys through Cloudflare Workers Builds (`pnpm build`, then `wrangler deploy`).
 
 In dev, add `?data=worst`, `?data=empty` or `?data=one` before the hash to load the worst-case fixtures. They never ship to production.
 

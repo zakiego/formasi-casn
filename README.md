@@ -23,7 +23,7 @@ Registration closes on 21 December 2026, and the official list only filters one 
 
 ## How it works
 
-`scripts/fetch-data.sh` downloads the formation list from the SSCASN API, plus a public list of provinces and regencies. `scripts/build-data.py` works out the province and kab/kota from each formation's location text, drops the long requirement texts, and writes one compact `public/formasi.json` (about 540 KB gzipped). The app loads that file once and does everything in the browser. Saved formations and Jurusanku stay in your browser's storage.
+`scripts/fetch-data.sh` downloads the formation list from the SSCASN API, plus a public list of provinces and regencies. `scripts/build-data.py` works out the province and kab/kota from each formation's location text, drops the long requirement texts, and writes one compact `public/formasi.json` (about 540 KB gzipped). The build prerenders one page per province, kab/kota and agency with its own title and description, so each one can be found in search. The app loads the data file once and does everything else in the browser. Saved formations and Jurusanku stay in your browser's storage.
 
 ## Quick start
 
@@ -38,12 +38,7 @@ None. The data file is committed, so the app runs as is.
 
 ## Deployment
 
-```bash
-pnpm build
-wrangler deploy
-```
-
-`wrangler.jsonc` serves `dist/` as static assets from a Cloudflare Worker.
+Pushing to `main` deploys through Cloudflare Workers Builds, which runs `pnpm build` and then `wrangler deploy`. `wrangler.jsonc` serves `dist/` as static assets from a Cloudflare Worker at casn.zakiego.com.
 
 ## Development
 

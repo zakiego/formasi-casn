@@ -1,0 +1,113 @@
+import { useEffect, useMemo } from "react"
+
+import {
+  agencyFromSlug,
+  agencyShort,
+  majorLabel,
+  placeLabel,
+  provinceFromSlug,
+  provinceName,
+  provincePath,
+  regencyFromSlug,
+  regencyPath,
+  titleCase,
+  type Dataset,
+  type Formasi,
+} from "./formasi"
+import {
+  agencyListMeta,
+  agencyMeta,
+  formasiTitle,
+  homeMeta,
+  jurusanMeta,
+  mapMeta,
+  ORIGIN,
+  provinceMeta,
+  regencyMeta,
+  savedMeta,
+  searchMeta,
+  swipeMeta,
+  type PageMeta,
+  type Totals,
+} from "./meta"
+import type { Route } from "./router"
+
+function totals(rows: Formasi[]): Totals {
+  const agencies = new Set<string>()
+  let seats = 0
+  for (const r of rows) {
+    seats += r.seats
+    agencies.add(r.agency)
+  }
+  return { seats, formasi: rows.length, agencies: agencies.size }
+}
+
+function metaFor(data: Dataset, route: Route, major: number | null): PageMeta {
+  const [first, a, b] = route.segments
+  switch (first) {
+    case "peta": {
+      const prov = a ? provinceFromSlug(data, a) : null
+      if (prov == null) return mapMeta(totals(data.rows), 38)
+      const provRows = data.rows.filter((r) => r.province === prov)
+      const reg = b ? regencyFromSlug(data, prov, b) : null
+      if (b && reg != null) {
+        const regRows = provRows.filter((r) => r.regency === reg)
+        const name = reg || "Tingkat provinsi"
+        return regencyMeta(name, provinceName(data, prov), regencyPath(data, prov, reg), totals(reg ? regRows : provRows.filter((r) => !r.regency)))
+      }
+      const regencies = new Set(provRows.map((r) => r.regency).filter(Boolean)).size
+      return { ...provinceMeta(provinceName(data, prov), provincePath(data, prov).split("/").pop()!, totals(provRows), regencies) }
+    }
+    case "instansi": {
+      const agency = a ? agencyFromSlug(data, a) : null
+      if (!agency) return agencyListMeta(totals(data.rows))
+      const rows = data.rows.filter((r) => r.agency === agency)
+      return agencyMeta(agency, a, totals(rows), new Set(rows.map((r) => r.title)).size)
+    }
+    case "jurusan": {
+      if (major == null) return jurusanMeta()
+      return jurusanMeta(majorLabel(data.majors[major]), totals(data.rows.filter((r) => r.majors.includes(major))))
+    }
+    case "cari": {
+      const q = route.query.get("q")?.trim()
+      return searchMeta(q || undefined)
+    }
+    case "geser":
+      return swipeMeta()
+    case "incaran":
+      return savedMeta()
+    default:
+      return homeMeta(totals(data.rows))
+  }
+}
+
+function setMeta(selector: string, attr: string, value: string) {
+  let el = document.head.querySelector<HTMLMetaElement | HTMLLinkElement>(selector)
+  if (!el) {
+    const [, tag, key, name] = selector.match(/^(\w+)\[(\w+)="([^"]+)"\]$/) ?? []
+    if (!tag) return
+    el = document.createElement(tag) as HTMLMetaElement
+    el.setAttribute(key, name)
+    document.head.append(el)
+  }
+  el.setAttribute(attr, value)
+}
+
+/** Keeps <title>, description, canonical and share tags in step with the route. */
+export function usePageMeta(data: Dataset | null, route: Route, major: number | null, detail: Formasi | null) {
+  const meta = useMemo(() => (data ? metaFor(data, route, major) : null), [data, route.path, route.query.toString(), major])
+
+  useEffect(() => {
+    if (!meta || !data) return
+    const title = detail ? formasiTitle(titleCase(detail.title), agencyShort(detail.agency), placeLabel(data, detail)) : meta.title
+    document.title = title
+    setMeta('meta[name="description"]', "content", meta.description)
+    setMeta('link[rel="canonical"]', "href", ORIGIN + meta.path)
+    setMeta('meta[property="og:title"]', "content", title)
+    setMeta('meta[property="og:description"]', "content", meta.description)
+    setMeta('meta[property="og:url"]', "content", ORIGIN + meta.path)
+    setMeta('meta[name="twitter:title"]', "content", title)
+    setMeta('meta[name="twitter:description"]', "content", meta.description)
+    setMeta('meta[name="robots"]', "content", meta.noindex ? "noindex" : "index, follow")
+  }, [meta, detail, data])
+}
