@@ -51,7 +51,7 @@ function MajorChip({ data }: { data: Dataset }) {
   const [major, setMajor] = useMajor()
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant="outline" size="sm" className="max-w-56 gap-1.5" />}>
+      <PopoverTrigger render={<Button variant="outline" size="sm" className="max-w-56 min-w-0 shrink gap-1.5" />}>
         <GraduationCapIcon data-icon="inline-start" />
         {major != null && <span className="sr-only">Jurusanku: </span>}
         <span className="truncate">{major != null ? majorLabel(data.majors[major]) : "Jurusanku"}</span>
@@ -158,7 +158,7 @@ export function AppShell({ data, children }: { data: Dataset | null; children: R
             <span className="size-1.5 rounded-full bg-success" aria-hidden />
             Tutup {daysLeft()} hari lagi
           </span>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex min-w-0 items-center gap-2">
             {data && <MajorChip data={data} />}
             <Button variant="outline" size="sm" onClick={() => setJump(true)} aria-label="Lompat ke">
               <SearchIcon data-icon="inline-start" />
