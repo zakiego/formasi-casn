@@ -3,7 +3,12 @@ import { useEffect, useMemo } from "react"
 import {
   agencyFromSlug,
   agencyShort,
+  levelFromSlug,
+  levelLabel,
+  levelPath,
   majorLabel,
+  majorPath,
+  majorsFromSlug,
   placeLabel,
   provinceFromSlug,
   provinceName,
@@ -17,9 +22,12 @@ import {
 import {
   agencyListMeta,
   agencyMeta,
+  educationMeta,
   formasiTitle,
   homeMeta,
   jurusanMeta,
+  levelMeta,
+  majorMeta,
   mapMeta,
   ORIGIN,
   provinceMeta,
@@ -67,6 +75,17 @@ function metaFor(data: Dataset, route: Route, major: number | null): PageMeta {
     case "jurusan": {
       if (major == null) return jurusanMeta()
       return jurusanMeta(majorLabel(data.majors[major]), totals(data.rows.filter((r) => r.majors.includes(major))))
+    }
+    case "pendidikan": {
+      const level = a ? levelFromSlug(data, a) : null
+      if (level == null) return educationMeta(totals(data.rows))
+      const majors = b ? majorsFromSlug(data, level, b) : []
+      if (majors.length) {
+        const rows = data.rows.filter((r) => r.majors.some((m) => majors.includes(m)))
+        return majorMeta(majorLabel(data.majors[majors[0]]), majorPath(data, majors[0]), totals(rows))
+      }
+      const rows = data.rows.filter((r) => r.majors.some((m) => data.majorLevels[m] === level))
+      return levelMeta(levelLabel(level), levelPath(level), totals(rows))
     }
     case "cari": {
       const q = route.query.get("q")?.trim()

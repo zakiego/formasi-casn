@@ -85,6 +85,30 @@ export function jurusanMeta(major?: string, t?: Totals): PageMeta {
   }
 }
 
+export function educationMeta(t: Totals): PageMeta {
+  return {
+    path: "/pendidikan",
+    title: withSite("Formasi CPNS 2026 per Jenjang Pendidikan"),
+    description: `${n(t.seats)} kursi CASN 2026 per jenjang, dari SLTA sampai S-3. Pilih jenjang, lalu jurusan, untuk melihat formasi yang menerimanya.`,
+  }
+}
+
+export function levelMeta(level: string, path: string, t: Totals): PageMeta {
+  return {
+    path,
+    title: withSite(`Formasi CPNS 2026 Lulusan ${level} (${n(t.seats)} Kursi)`),
+    description: `${n(t.formasi)} formasi dan ${n(t.seats)} kursi CASN 2026 untuk lulusan ${level}. Pilih jurusan untuk melihat jabatan, penempatan dan gaji.`,
+  }
+}
+
+export function majorMeta(major: string, path: string, t: Totals): PageMeta {
+  return {
+    path,
+    title: withSite(`Formasi CPNS 2026 untuk ${major} (${n(t.seats)} Kursi)`),
+    description: `${n(t.formasi)} formasi CASN 2026 dari ${t.agencies} instansi menerima ${major}. Lihat penempatan, gaji dan usia maksimal.`,
+  }
+}
+
 export function searchMeta(q?: string, count?: number): PageMeta {
   if (q)
     return {

@@ -187,6 +187,42 @@ export function majorLabel(s: string) {
   return `${s.slice(0, i)} ${titleCase(s.slice(i + 1))}`
 }
 
+/** Education levels in the order a reader expects, low to high. */
+export const LEVEL_ORDER = ["SLTA", "D-III", "D-IV", "S-1", "PROFESI", "S-2", "SPESIALIS", "S-3", "LAINNYA"]
+
+/** "SLTA" and "S-1" stay as they are; word levels like "LAINNYA" become "Lainnya". */
+export function levelLabel(level: string) {
+  return /^[A-Z]{5,}$/.test(level) ? titleCase(level) : level
+}
+
+export function levelSlug(level: string) {
+  return slugify(level)
+}
+
+/** Accepts a level slug ("s-1") or the raw level ("S-1"). */
+export function levelFromSlug(data: Dataset, slug: string) {
+  return data.majorLevels.find((l) => l === slug || levelSlug(l) === slug) ?? null
+}
+
+/**
+ * Accepts a major slug or its raw name, within one level. Returns every matching
+ * index, since a few majors are spelled two ways ("&" and "dan") and share a slug.
+ */
+export function majorsFromSlug(data: Dataset, level: string, slug: string) {
+  const out: number[] = []
+  data.majors.forEach((m, i) => data.majorLevels[i] === level && (m === slug || slugify(m) === slug) && out.push(i))
+  return out
+}
+
+export function levelPath(level: string) {
+  return `/pendidikan/${levelSlug(level)}`
+}
+
+/** Path of the page that lists every formation open to one major. */
+export function majorPath(data: Dataset, major: number) {
+  return `${levelPath(data.majorLevels[major])}/${slugify(data.majors[major])}`
+}
+
 export function matchesMajor(row: Formasi, major: number | null) {
   return major == null || row.majors.includes(major)
 }
