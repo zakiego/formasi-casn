@@ -13,7 +13,7 @@ import {
   SearchIcon,
 } from "lucide-react"
 
-import { MajorPicker } from "@/components/major-picker"
+import { MajorMenu } from "@/components/major-picker"
 import { Mark } from "@/components/shell"
 import { Button } from "@/components/ui/button"
 import { CommandDialog, Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
@@ -49,15 +49,16 @@ function activeNav(path: string) {
 
 function MajorChip({ data }: { data: Dataset }) {
   const [major, setMajor] = useMajor()
+  const [open, setOpen] = useState(false)
   return (
-    <Popover>
-      <PopoverTrigger render={<Button variant="outline" size="sm" className="max-w-56 gap-1.5" />}>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger render={<Button variant="outline" size="sm" className="max-w-56 min-w-0 shrink gap-1.5" />}>
         <GraduationCapIcon data-icon="inline-start" />
         {major != null && <span className="sr-only">Jurusanku: </span>}
         <span className="truncate">{major != null ? majorLabel(data.majors[major]) : "Jurusanku"}</span>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">
-        <MajorPicker data={data} value={major} onChange={setMajor} />
+      <PopoverContent align="end" aria-label="Pilih jurusan" className="max-h-(--available-height) w-80 max-w-[calc(100vw-2rem)] gap-0 p-1">
+        <MajorMenu data={data} value={major} onChange={(next) => { setMajor(next); setOpen(false) }} />
       </PopoverContent>
     </Popover>
   )
@@ -158,7 +159,7 @@ export function AppShell({ data, children }: { data: Dataset | null; children: R
             <span className="size-1.5 rounded-full bg-success" aria-hidden />
             Tutup {daysLeft()} hari lagi
           </span>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex min-w-0 items-center gap-2">
             {data && <MajorChip data={data} />}
             <Button variant="outline" size="sm" onClick={() => setJump(true)} aria-label="Lompat ke">
               <SearchIcon data-icon="inline-start" />
