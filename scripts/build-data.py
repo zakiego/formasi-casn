@@ -4,6 +4,8 @@ Usage: python3 -I scripts/build-data.py <raw.json> <provinces.csv> <regencies.cs
 """
 
 import csv
+import datetime
+import html
 import json
 import re
 import sys
@@ -125,7 +127,36 @@ def short_location(text):
     return " · ".join(re.sub(r"\s+", " ", s) for s in tail)
 
 
+# Extra documents a person might not have yet, matched on the requirement text.
+# Only mandatory requirements get a tag, so the app can filter on them.
+REQUIREMENT_TAGS = [
+    ("bahasa", re.compile(r"TOEFL|IELTS|TOEIC|BAHASA ASING|SERTIFIKAT BAHASA", re.I)),
+    ("skck", re.compile(r"SKCK|CATATAN KEPOLISIAN", re.I)),
+    ("lajang", re.compile(r"BELUM (PERNAH )?MENIKAH|TIDAK PERNAH MENIKAH", re.I)),
+    ("keahlian", re.compile(r"\bBST\b|ANKAPIN|ATKAPIN|SCRB|BASIC SAFETY", re.I)),
+    ("kesehatan", re.compile(r"KETERANGAN (DOKTER|SEHAT)|BUTA WARNA|TINGGI BADAN", re.I)),
+]
+ACRONYMS = ["SKCK", "SSCASN", "KTP", "TOEFL", "IELTS", "BST", "IPK", "Spanyol", "Prancis"]
+
+
+def clean_requirement(text):
+    text = re.sub(r"<[^>]+>", "", html.unescape(text or ""))
+    text = re.sub(r"\s+", " ", text).strip().rstrip(";").strip()
+    if text.isupper():
+        text = text.capitalize()
+        for word in ACRONYMS:
+            text = re.sub(rf"\b{word.lower()}\b", word, text, flags=re.I)
+    return text
+
+
+def requirement_tag(text, mandatory):
+    if not mandatory:
+        return None
+    return next((tag for tag, rx in REQUIREMENT_TAGS if rx.search(text)), None)
+
+
 agency_ix, title_ix, major_ix, type_ix = {}, {}, {}, {}
+jobdesc_ix, requirement_ix = {}, {}
 
 
 def ix(table, key):
@@ -141,6 +172,12 @@ for r in rows:
     if pid == "X":
         unknown += 1
     majors = split_majors(r.get("nama_pendidikan"))
+    jobdesc = re.sub(r"\s+", " ", r.get("jobdesc") or "").strip()
+    requirements = []
+    for req in r.get("persyaratan") or []:
+        key = (clean_requirement(req["nama"]), 1 if req.get("mandatory") else 0)
+        if key[0] and ix(requirement_ix, key) not in requirements:
+            requirements.append(requirement_ix[key])
     out_rows.append([
         ix(agency_ix, r["instansi"]),
         ix(title_ix, r["nama_jabatan"].strip()),
@@ -156,6 +193,9 @@ for r in rows:
         r.get("penghasilan_max"),
         1 if str(r.get("is_butuh_str")) == "1" else 0,
         r["id"][:13],
+        ix(jobdesc_ix, jobdesc) if jobdesc else None,
+        requirements,
+        1 if str(r.get("is_disabilitas")) == "1" else 0,
     ])
 
 majors_list = [None] * len(major_ix)
@@ -164,15 +204,21 @@ for k, v in major_ix.items():
 
 data = {
     "event": "Seleksi CASN Nasional 2026",
-    "fetchedAt": "2026-12-05",
+    "fetchedAt": datetime.date.today().isoformat(),
     "fields": ["agency", "title", "majors", "location", "province", "regency", "type", "seats",
-               "ageMin", "ageMax", "payMin", "payMax", "needsStr", "id"],
+               "ageMin", "ageMax", "payMin", "payMax", "needsStr", "id", "jobdesc", "requirements",
+               "openToDisabled"],
     "agencies": sorted(agency_ix, key=agency_ix.get),
     "titles": sorted(title_ix, key=title_ix.get),
     "majors": majors_list,
     "majorLevels": [level_of(m) for m in majors_list],
     "types": sorted(type_ix, key=type_ix.get),
     "provinces": provinces,
+    "jobdescs": sorted(jobdesc_ix, key=jobdesc_ix.get),
+    "requirements": [
+        {"text": text, "mandatory": bool(mandatory), "tag": requirement_tag(text, mandatory)}
+        for text, mandatory in sorted(requirement_ix, key=requirement_ix.get)
+    ],
     "rows": out_rows,
 }
 json.dump(data, open(out_path, "w"), ensure_ascii=False, separators=(",", ":"))

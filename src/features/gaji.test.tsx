@@ -21,6 +21,10 @@ const row = (key: number, title: string, seats: number, payMin: number | null, p
   payMin,
   payMax,
   needsStr: false,
+  jobdesc: null,
+  requirements: [],
+  openToDisabled: false,
+  extraDocs: [],
 })
 
 const rows = [
@@ -39,6 +43,8 @@ const data: Dataset = {
   majorLevels: ["S-1"],
   types: ["UMUM"],
   provinces: { "63": "Kalimantan Selatan" },
+  jobdescs: [],
+  requirements: [],
   rows,
   totalSeats: 18,
 }

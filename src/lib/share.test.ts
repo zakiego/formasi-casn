@@ -21,6 +21,10 @@ const row = (key: number, province: string, ageMax: number, type = "UMUM"): Form
   payMin: null,
   payMax: null,
   needsStr: false,
+  jobdesc: null,
+  requirements: [],
+  openToDisabled: false,
+  extraDocs: [],
 })
 
 // Kalimantan Selatan for 35, Jawa Barat for 35, Kalimantan Selatan for 25, and one Cumlaude row.
@@ -35,6 +39,8 @@ const data: Dataset = {
   majorLevels: ["S-1"],
   types: ["UMUM", "LULUSAN TERBAIK"],
   provinces: { "63": "Kalimantan Selatan", "32": "Jawa Barat" },
+  jobdescs: [],
+  requirements: [],
   rows,
   totalSeats: 40,
 }

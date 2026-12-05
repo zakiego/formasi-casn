@@ -20,6 +20,10 @@ const row = (key: number, title: string, regency: string, seats: number): Formas
   payMin: 5_000_000,
   payMax: 9_000_000,
   needsStr: false,
+  jobdesc: null,
+  requirements: [],
+  openToDisabled: false,
+  extraDocs: [],
 })
 
 const data: Dataset = {
@@ -31,6 +35,8 @@ const data: Dataset = {
   majorLevels: ["S-1"],
   types: ["UMUM"],
   provinces: { "63": "Kalimantan Selatan" },
+  jobdescs: [],
+  requirements: [],
   rows: [row(0, "Statistisi Ahli Pertama", "Kota Banjarmasin", 12), row(1, "Pranata Komputer", "Kab. Banjar", 3)],
   totalSeats: 15,
 }

@@ -20,6 +20,10 @@ const row = (key: number, title: string, majors: number[], seats: number): Forma
   payMin: 2_200_000,
   payMax: 6_000_000,
   needsStr: false,
+  jobdesc: null,
+  requirements: [],
+  openToDisabled: false,
+  extraDocs: [],
 })
 
 const data: Dataset = {
@@ -31,6 +35,8 @@ const data: Dataset = {
   majorLevels: ["SLTA", "SLTA", "S-1"],
   types: ["UMUM"],
   provinces: { "R-MAP": "Regional Maluku dan Papua" },
+  jobdescs: [],
+  requirements: [],
   rows: [row(0, "Polisi Kehutanan Pemula", [0, 1], 12), row(1, "Penyuluh Kehutanan", [2], 3)],
   totalSeats: 15,
 }
