@@ -223,6 +223,17 @@ export function majorPath(data: Dataset, major: number) {
   return `${levelPath(data.majorLevels[major])}/${slugify(data.majors[major])}`
 }
 
+/** Query value for a major on the jurusan page, e.g. "s-1-kehutanan". */
+export function majorParam(data: Dataset, major: number) {
+  return slugify(data.majors[major])
+}
+
+/** Accepts a major param or the raw name. Returns null when nothing matches. */
+export function majorFromParam(data: Dataset, param: string) {
+  const i = data.majors.findIndex((m) => m === param || slugify(m) === param)
+  return i === -1 ? null : i
+}
+
 export function matchesMajor(row: Formasi, major: number | null) {
   return major == null || row.majors.includes(major)
 }

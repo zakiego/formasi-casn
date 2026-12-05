@@ -1,0 +1,92 @@
+import { act, render, screen } from "@testing-library/react"
+import { beforeAll, expect, test } from "vitest"
+
+import type { Dataset, Formasi } from "@/lib/formasi"
+import type * as Jurusan from "./jurusan"
+import type * as Store from "@/lib/store"
+
+const row = (key: number, title: string, majors: number[]): Formasi => ({
+  key,
+  id: `id-${key}`,
+  agency: "Kementerian Kehutanan",
+  title,
+  majors,
+  location: "Unit",
+  province: "63",
+  regency: "Kota Banjarmasin",
+  type: "UMUM",
+  seats: 1,
+  ageMin: 18,
+  ageMax: 35,
+  payMin: 5_000_000,
+  payMax: 8_000_000,
+  needsStr: false,
+})
+
+const rows = [row(0, "Polisi Kehutanan Pemula", [0]), row(1, "Penyuluh Pertanian", [1])]
+
+const data: Dataset = {
+  event: "Seleksi CASN Nasional 2026",
+  fetchedAt: "2026-12-05",
+  agencies: ["Kementerian Kehutanan"],
+  titles: rows.map((r) => r.title),
+  majors: ["S-1 KEHUTANAN", "S-1 ILMU PERTANIAN"],
+  majorLevels: ["S-1", "S-1"],
+  types: ["UMUM"],
+  provinces: { "63": "Kalimantan Selatan" },
+  rows,
+  totalSeats: 2,
+}
+
+let jurusan: typeof Jurusan
+let store: typeof Store
+
+beforeAll(async () => {
+  // Jurusanku starts on S-1 Ilmu Pertanian, like a visitor who picked it earlier.
+  localStorage.setItem("casn:major", "1")
+  store = await import("@/lib/store")
+  jurusan = await import("./jurusan")
+})
+
+const heading = () => screen.getByRole("heading", { level: 1 }).textContent ?? ""
+const param = () => new URLSearchParams(location.search).get("jurusan")
+
+test("a shared link shows its major and sets Jurusanku", () => {
+  history.replaceState(null, "", "/jurusan?jurusan=s-1-kehutanan")
+  let mine: number | null = null
+  function Probe() {
+    mine = store.useMajor()[0]
+    return null
+  }
+  render(
+    <>
+      <jurusan.JurusanFeature data={data} />
+      <Probe />
+    </>
+  )
+  expect(heading()).toContain("S-1 Kehutanan")
+  expect(mine).toBe(0)
+  expect(param()).toBe("s-1-kehutanan")
+})
+
+test("opening the page without a major puts Jurusanku in the URL, and a new pick updates it", () => {
+  history.replaceState(null, "", "/jurusan?usia=25")
+  let setMajor: (m: number | null) => void = () => {}
+  function Header() {
+    setMajor = store.useMajor()[1]
+    return null
+  }
+  render(
+    <>
+      <jurusan.JurusanFeature data={data} />
+      <Header />
+    </>
+  )
+  expect(param()).toBe("s-1-kehutanan")
+  expect(new URLSearchParams(location.search).get("usia")).toBe("25")
+
+  // The header picker changes Jurusanku from outside the page.
+  act(() => setMajor(1))
+  expect(param()).toBe("s-1-ilmu-pertanian")
+  expect(heading()).toContain("S-1 Ilmu Pertanian")
+})
