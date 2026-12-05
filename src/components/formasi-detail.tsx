@@ -164,33 +164,34 @@ function Actions({ row }: { row: Formasi }) {
   const { has, toggle } = useSaved()
   const saved = has(row.id)
   return (
-    <div className="flex w-full gap-2">
+    <div className="grid w-full grid-cols-2 gap-2">
       <Button
-        variant="outline"
-        size="icon"
-        aria-label={saved ? "Hapus dari incaran" : "Simpan ke incaran"}
         aria-pressed={saved}
         onClick={() => {
           toggle(row.id)
           toast(saved ? "Dihapus dari incaran" : "Disimpan ke incaran")
         }}
       >
-        <BookmarkIcon key={String(saved)} className={saved ? "fill-primary text-primary motion-safe:animate-[pop_300ms_cubic-bezier(.34,1.56,.64,1)]" : ""} />
+        <BookmarkIcon
+          key={String(saved)}
+          data-icon="inline-start"
+          className={saved ? "fill-current motion-safe:animate-[pop_300ms_cubic-bezier(.34,1.56,.64,1)]" : ""}
+        />
+        {saved ? "Tersimpan" : "Simpan"}
       </Button>
       <Button
         variant="outline"
-        size="icon"
-        aria-label="Salin tautan"
         onClick={() => {
           navigator.clipboard?.writeText(location.href).then(
-            () => toast("Tautan disalin"),
+            () => toast("Link disalin"),
             () => toast.error("Gagal menyalin")
           )
         }}
       >
-        <LinkIcon />
+        <LinkIcon data-icon="inline-start" />
+        Salin link
       </Button>
-      <Button className="flex-1" render={<a href={SSCASN_URL} target="_blank" rel="noreferrer" />}>
+      <Button variant="secondary" className="col-span-2" render={<a href={SSCASN_URL} target="_blank" rel="noreferrer" />}>
         Daftar di SSCASN
         <ArrowUpRightIcon data-icon="inline-end" />
       </Button>
