@@ -69,13 +69,17 @@ export function MajorPicker({
 // A Combobox there opens a second floating box under the first one.
 export function MajorMenu({
   data,
-  value,
+  value: current,
   onChange,
 }: {
   data: Dataset
   value: number | null
   onChange: (major: number | null) => void
 }) {
+  // The menu mounts each time its panel opens, and a pick closes the panel. Holding the
+  // value it opened with keeps the closing panel from changing, so the "Hapus jurusan"
+  // row doesn't appear and grow it while it fades out.
+  const [value] = useState(current)
   const [query, setQuery] = useState("")
   const items = useMemo(
     () => data.majors.map((m, i) => ({ index: i, label: majorLabel(m), search: normalize(majorLabel(m)) })),

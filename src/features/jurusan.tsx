@@ -70,6 +70,26 @@ function Blank({
   )
 }
 
+function RegionMenu({ value: current, onChange }: { value: string | null; onChange: (island: string | null) => void }) {
+  // Like MajorMenu: hold the value the panel opened with, so the highlight doesn't jump while it closes.
+  const [value] = useState(current)
+  return (
+    <div className="flex flex-col gap-0.5">
+      {[{ id: null, label: "Mana saja" }, ...ISLANDS].map((i) => (
+        <Button
+          key={i.id ?? "any"}
+          variant={value === i.id ? "secondary" : "ghost"}
+          aria-pressed={value === i.id}
+          className="justify-start"
+          onClick={() => onChange(i.id)}
+        >
+          {i.label}
+        </Button>
+      ))}
+    </div>
+  )
+}
+
 export function JurusanFeature({ data }: { data: Dataset }) {
   const [mine, setMajor] = useMajor()
   const { query } = useRoute()
@@ -140,21 +160,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
             filled={island != null}
             label="Pilih wilayah"
             sentence={sentence}
-            content={(close) => (
-              <div className="flex flex-col gap-0.5">
-                {[{ id: null, label: "Mana saja" }, ...ISLANDS].map((i) => (
-                  <Button
-                    key={i.id ?? "any"}
-                    variant={island === i.id ? "secondary" : "ghost"}
-                    aria-pressed={island === i.id}
-                    className="justify-start"
-                    onClick={() => { setIsland(i.id); close() }}
-                  >
-                    {i.label}
-                  </Button>
-                ))}
-              </div>
-            )}
+            content={(close) => <RegionMenu value={island} onChange={(next) => { setIsland(next); close() }} />}
           >
             {islandLabel}
           </Blank>
