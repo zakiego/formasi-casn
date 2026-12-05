@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { GraduationCapIcon, MapPinIcon, SearchIcon, SearchXIcon, XIcon } from "lucide-react"
 
+import { DocFilter } from "@/components/doc-filter"
 import { openFormasi, useIsDesktop } from "@/components/formasi-detail"
 import { FormasiList, Hl, PageTitle } from "@/components/shell"
 import { Badge } from "@/components/ui/badge"
@@ -8,11 +9,11 @@ import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 import { Kbd } from "@/components/ui/kbd"
-import { setParam } from "@/lib/router"
-import { formatNumber, normalize, provinceName, type Dataset, type Formasi } from "@/lib/formasi"
+import { setParam, useRoute } from "@/lib/router"
+import { docScope, formatNumber, matchesDocs, normalize, provinceName, type Dataset, type Formasi } from "@/lib/formasi"
 import { MineSwitch, sum, useScopedRows } from "./common"
 
-const EXAMPLES = ["dokter gigi papua", "s1 akuntansi jawa barat", "pranata komputer", "perawat makassar", "dosen yogyakarta"]
+const EXAMPLES = ["dokter gigi papua", "s1 akuntansi jawa barat", "pranata komputer", "perawat makassar", "dosen yogyakarta", "kapal perikanan", "audit keuangan"]
 
 const ALIASES: Record<string, string> = {
   jakarta: "31", jogja: "34", yogyakarta: "34", jabar: "32", jateng: "33", jatim: "35", sumut: "12", sumbar: "13",
@@ -44,10 +45,17 @@ function useIndex(data: Dataset) {
       if (bare.length >= 4) places.push([bare, { kind: "regency", value: reg, label: reg }])
     }
     places.sort((a, b) => b[0].length - a[0].length)
+    // `core` is what a row is named by; `hay` adds the job description and documents, which rank lower.
+    const jobdescs = data.jobdescs.map(normalize)
+    const requirements = data.requirements.map((q) => normalize(q.text))
+    const core = new Map<number, string>()
     const hay = new Map<number, string>()
-    for (const r of data.rows)
-      hay.set(r.key, normalize(`${r.title} ${r.agency} ${r.location} ${r.regency} ${provinceName(data, r.province)} ${r.majors.map((m) => data.majors[m]).join(" ")}`))
-    return { places, hay }
+    for (const r of data.rows) {
+      const c = normalize(`${r.title} ${r.agency} ${r.location} ${r.regency} ${provinceName(data, r.province)} ${r.majors.map((m) => data.majors[m]).join(" ")}`)
+      core.set(r.key, c)
+      hay.set(r.key, `${c} ${r.jobdesc == null ? "" : jobdescs[r.jobdesc]} ${r.requirements.map((i) => requirements[i]).join(" ")}`)
+    }
+    return { places, core, hay }
   }, [data])
 }
 
@@ -76,6 +84,7 @@ function parse(q: string, places: [string, Place][], dropPlace: boolean, dropLev
 
 export function SearchFeature({ data, initial }: { data: Dataset; initial: string }) {
   const scoped = useScopedRows(data)
+  const { query } = useRoute()
   const desktop = useIsDesktop()
   const [q, setQ] = useState(initial)
   const [dropPlace, setDropPlace] = useState(false)
@@ -94,7 +103,9 @@ export function SearchFeature({ data, initial }: { data: Dataset; initial: strin
     return s
   }, [data, parsed.level])
 
-  const results = useMemo(() => {
+  const docs = useMemo(() => docScope(query), [query])
+  // `base` ignores the document filter, so the Syarat button can count what it would hide.
+  const base = useMemo(() => {
     const { place, words } = parsed
     if (!place && !levelMajors && words.length === 0) return null
     const scored: [Formasi, number][] = []
@@ -104,10 +115,12 @@ export function SearchFeature({ data, initial }: { data: Dataset; initial: strin
       const h = idx.hay.get(r.key)!
       if (!words.every((w) => h.includes(w))) continue
       const t = normalize(r.title)
-      scored.push([r, words.filter((w) => t.includes(w)).length * 1e6 + r.seats])
+      const c = idx.core.get(r.key)!
+      scored.push([r, words.filter((w) => t.includes(w)).length * 1e7 + words.filter((w) => c.includes(w)).length * 1e5 + r.seats])
     }
     return scored.sort((a, b) => b[1] - a[1]).map(([r]) => r)
   }, [scoped, parsed, levelMajors, idx])
+  const results = useMemo(() => base && base.filter((r) => matchesDocs(r, docs)), [base, docs])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -137,6 +150,24 @@ export function SearchFeature({ data, initial }: { data: Dataset; initial: strin
     }
     out.push(text.slice(at))
     return out
+  }
+
+  // When a row matched on its job description or documents, show the part that matched.
+  const snippet = (r: Formasi): ReactNode => {
+    const core = idx.core.get(r.key)!
+    const missing = parsed.words.filter((w) => !core.includes(w))
+    if (!missing.length) return null
+    const texts = [r.jobdesc == null ? null : data.jobdescs[r.jobdesc], ...r.requirements.map((i) => data.requirements[i].text)]
+    for (const text of texts) {
+      if (!text) continue
+      const n = normalize(text)
+      const at = missing.map((w) => n.indexOf(w)).filter((i) => i !== -1)
+      if (!at.length) continue
+      const from = Math.min(...at) < 60 ? 0 : text.indexOf(" ", Math.min(...at) - 60) + 1
+      const to = from + 180
+      return highlight(`${from > 0 ? "…" : ""}${text.slice(from, to)}${to < text.length ? "…" : ""}`)
+    }
+    return null
   }
 
   const change = (v: string) => {
@@ -202,15 +233,19 @@ export function SearchFeature({ data, initial }: { data: Dataset; initial: strin
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
-            {formatNumber(results.length)} formasi · {formatNumber(sum(results))} kursi
-          </p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
+              {formatNumber(results.length)} formasi · {formatNumber(sum(results))} kursi
+            </p>
+            <DocFilter base={base ?? []} />
+          </div>
           <FormasiList
-            key={dq + String(dropPlace) + String(dropLevel)}
+            key={dq + String(dropPlace) + String(dropLevel) + results.length}
             data={data}
             rows={results}
             onOpen={openFormasi}
             highlight={highlight}
+            snippet={snippet}
             empty={
               <Empty className="border">
                 <EmptyHeader>

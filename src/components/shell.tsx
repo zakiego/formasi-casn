@@ -46,17 +46,21 @@ export function FormasiRow({
   row,
   onOpen,
   highlight,
+  snippet,
   showUnit,
 }: {
   data: Dataset
   row: Formasi
   onOpen: (row: Formasi) => void
   highlight?: (text: string) => ReactNode
+  /** An extra line under the place, e.g. where a search matched outside the title. */
+  snippet?: (row: Formasi) => ReactNode
   showUnit?: boolean
 }) {
   const { has } = useSaved()
   const hl = highlight ?? ((t: string) => t)
   const place = placeLabel(data, row)
+  const extra = snippet?.(row)
   return (
     <Item
       variant="outline"
@@ -74,6 +78,7 @@ export function FormasiRow({
         <ItemDescription className="line-clamp-1! break-words">
           {hl(agencyShort(row.agency))} · {hl(showUnit ? row.location : place)}
         </ItemDescription>
+        {extra && <p className="line-clamp-2 text-xs leading-relaxed break-words text-muted-foreground">{extra}</p>}
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums">
           <span>
             <span className="text-sm font-semibold text-foreground">{formatNumber(row.seats)}</span> kursi
@@ -92,6 +97,7 @@ export function FormasiList({
   onOpen,
   pageSize = 20,
   highlight,
+  snippet,
   empty,
   showUnit,
 }: {
@@ -100,6 +106,7 @@ export function FormasiList({
   onOpen: (row: Formasi) => void
   pageSize?: number
   highlight?: (text: string) => ReactNode
+  snippet?: (row: Formasi) => ReactNode
   empty?: ReactNode
   showUnit?: boolean
 }) {
@@ -109,7 +116,7 @@ export function FormasiList({
     <div className="flex flex-col gap-3">
       <ItemGroup className="gap-2">
         {rows.slice(0, limit).map((r) => (
-          <FormasiRow key={r.key} data={data} row={r} onOpen={onOpen} highlight={highlight} showUnit={showUnit} />
+          <FormasiRow key={r.key} data={data} row={r} onOpen={onOpen} highlight={highlight} snippet={snippet} showUnit={showUnit} />
         ))}
       </ItemGroup>
       {limit < rows.length && (
