@@ -30,6 +30,8 @@ import {
   levelMeta,
   majorMeta,
   mapMeta,
+  onboardingMeta,
+  recommendationMeta,
   ORIGIN,
   provinceMeta,
   regencyMeta,
@@ -98,6 +100,8 @@ function metaFor(data: Dataset, route: Route, major: number | null): PageMeta {
       return swipeMeta()
     case "incaran":
       return savedMeta()
+    case "mulai":
+      return a === "hasil" ? recommendationMeta() : onboardingMeta()
     default:
       return homeMeta(totals(data.rows))
   }

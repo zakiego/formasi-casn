@@ -11,8 +11,10 @@ import {
   homeMeta,
   jurusanMeta,
   mapMeta,
+  onboardingMeta,
   ORIGIN,
   provinceMeta,
+  recommendationMeta,
   regencyMeta,
   savedMeta,
   searchMeta,
@@ -65,6 +67,7 @@ function render(meta: PageMeta, links: Link[]) {
 
 const pages: { meta: PageMeta; links: Link[] }[] = []
 const nav: Link[] = [
+  { href: "/mulai", label: "Rekomendasi formasi sesuai profilmu" },
   { href: "/peta", label: "Peta formasi per provinsi" },
   { href: "/jurusan", label: "Cek formasi sesuai jurusan" },
   { href: "/cari", label: "Cari formasi" },
@@ -86,6 +89,8 @@ pages.push({ meta: searchMeta(), links: nav })
 pages.push({ meta: gajiMeta(), links: nav })
 pages.push({ meta: swipeMeta(), links: nav })
 pages.push({ meta: savedMeta(), links: nav })
+pages.push({ meta: onboardingMeta(), links: nav })
+pages.push({ meta: recommendationMeta(), links: nav })
 
 for (const id of ranked) {
   const list = byProvince.get(id)!

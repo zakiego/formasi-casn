@@ -129,6 +129,19 @@ export const gajiMeta = (): PageMeta => ({
   description: "Urutkan formasi CASN 2026 menurut gaji maksimal, gaji awal atau jumlah kursi. Lihat jabatan dan instansi dengan penghasilan tertinggi.",
 })
 
+export const onboardingMeta = (): PageMeta => ({
+  path: "/mulai",
+  title: withSite("Rekomendasi Formasi CPNS 2026 Sesuai Profilmu"),
+  description: "Jawab 4 pertanyaan (jurusan, usia, wilayah, formasi khusus), lalu lihat formasi CASN 2026 yang paling cocok untukmu.",
+})
+
+export const recommendationMeta = (): PageMeta => ({
+  path: "/mulai/hasil",
+  title: withSite("Formasi untukmu"),
+  description: "Formasi CASN 2026 yang cocok dengan jurusan, usia dan wilayah pilihanmu, diurutkan dari yang paling cocok.",
+  noindex: true,
+})
+
 export const swipeMeta = (): PageMeta => ({
   path: "/geser",
   title: withSite("Geser Formasi CPNS 2026"),
