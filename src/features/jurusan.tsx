@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Input as InputPrimitive } from "@ui-sdk/react/input"
 import { SearchXIcon } from "lucide-react"
 
-import { openFormasi } from "@/components/formasi-detail"
-import { MajorPicker } from "@/components/major-picker"
+import { openFormasi, useIsDesktop } from "@/components/formasi-detail"
+import { MajorMenu } from "@/components/major-picker"
 import { FormasiList } from "@/components/shell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -30,15 +30,41 @@ import {
 } from "@/lib/formasi"
 import { sum } from "./common"
 
-function Blank({ children, filled, content, suffix }: { children: ReactNode; filled: boolean; content: ReactNode; suffix?: string }) {
+function Blank({
+  children,
+  filled,
+  label,
+  content,
+  suffix,
+  sentence,
+}: {
+  children: ReactNode
+  filled: boolean
+  label: string
+  content: (close: () => void) => ReactNode
+  suffix?: string
+  sentence: HTMLElement | null
+}) {
+  const [open, setOpen] = useState(false)
+  const desktop = useIsDesktop()
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className="inline rounded-md px-1 text-left outline-none transition-colors duration-150 hover:bg-primary-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground">
         <span className={cn("underline decoration-2 underline-offset-[0.18em]", filled ? "decoration-current/60" : "decoration-dashed decoration-current/40 opacity-60")}>{children}</span>
         {suffix}
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] font-sans">
-        {content}
+      {/* On a phone the sentence wraps, so a panel under the word would cover
+          the rest of it. It opens under the whole sentence instead, as wide as it. */}
+      <PopoverContent
+        align="start"
+        anchor={desktop ? undefined : (sentence ?? undefined)}
+        aria-label={label}
+        className={cn(
+          "max-h-(--available-height) gap-0 p-1 font-sans font-normal tracking-normal text-wrap",
+          desktop ? "w-80" : "w-(--anchor-width) max-w-[calc(100vw-2rem)]"
+        )}
+      >
+        {content(() => setOpen(false))}
       </PopoverContent>
     </Popover>
   )
@@ -58,6 +84,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
     if (!mineChanged && fromUrl != null && fromUrl !== mine) setMajor(fromUrl)
     else if (mineChanged || fromUrl == null) setParam("jurusan", mine == null ? null : majorParam(data, mine))
   }, [data, fromUrl, mine, setMajor])
+  const [sentence, setSentence] = useState<HTMLElement | null>(null)
   const age = query.get("usia") ?? ""
   // One region here; an unknown or multi-region value (from /mulai) means anywhere.
   const island = ISLANDS.find((i) => i.id === query.get("wilayah"))?.id ?? null
@@ -84,9 +111,15 @@ export function JurusanFeature({ data }: { data: Dataset }) {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-8">
       <section className="flex flex-col gap-8 rounded-3xl bg-primary px-6 py-10 text-primary-foreground md:px-12 md:py-14">
-        <h1 className="font-heading text-[clamp(1.9rem,5.4vw,4rem)] leading-[1.12] font-medium tracking-[-0.03em] text-balance">
+        <h1 ref={setSentence} className="font-heading text-[clamp(1.9rem,5.4vw,4rem)] leading-[1.12] font-medium tracking-[-0.03em] text-balance">
           Aku lulusan{" "}
-          <Blank suffix="," filled={major != null} content={<MajorPicker data={data} value={major} onChange={setMajor} />}>
+          <Blank
+            suffix=","
+            filled={major != null}
+            label="Pilih jurusan"
+            sentence={sentence}
+            content={(close) => <MajorMenu data={data} value={major} onChange={(next) => { setMajor(next); close() }} />}
+          >
             {major != null ? majorLabel(data.majors[major]) : "jurusan apa"}
           </Blank>{" "}
           umur{" "}
@@ -105,15 +138,23 @@ export function JurusanFeature({ data }: { data: Dataset }) {
           siap kerja di{" "}
           <Blank
             filled={island != null}
-            content={
-              <div className="flex flex-col gap-1">
+            label="Pilih wilayah"
+            sentence={sentence}
+            content={(close) => (
+              <div className="flex flex-col gap-0.5">
                 {[{ id: null, label: "Mana saja" }, ...ISLANDS].map((i) => (
-                  <Button key={i.id ?? "any"} variant={island === i.id ? "secondary" : "ghost"} className="justify-start" onClick={() => setIsland(i.id)}>
+                  <Button
+                    key={i.id ?? "any"}
+                    variant={island === i.id ? "secondary" : "ghost"}
+                    aria-pressed={island === i.id}
+                    className="justify-start"
+                    onClick={() => { setIsland(i.id); close() }}
+                  >
                     {i.label}
                   </Button>
                 ))}
               </div>
-            }
+            )}
           >
             {islandLabel}
           </Blank>

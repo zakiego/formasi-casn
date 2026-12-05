@@ -1,4 +1,5 @@
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { beforeAll, expect, test } from "vitest"
 
 import type { Dataset, Formasi } from "@/lib/formasi"
@@ -111,4 +112,36 @@ test("a region the page doesn't know falls back to anywhere instead of crashing"
   history.replaceState(null, "", "/jurusan?jurusan=s-1-kehutanan&wilayah=kal,sul")
   render(<jurusan.JurusanFeature data={data} />)
   expect(heading()).toContain("mana saja")
+})
+
+test("picking a major fills the sentence and closes the panel", async () => {
+  history.replaceState(null, "", "/jurusan?jurusan=s-1-kehutanan")
+  const user = userEvent.setup()
+  render(<jurusan.JurusanFeature data={data} />)
+
+  await user.click(screen.getByRole("button", { name: /S-1 Kehutanan/ }))
+  const panel = await screen.findByRole("dialog", { name: "Pilih jurusan" })
+  // One surface: the search field and the list live in the same panel.
+  expect(panel.contains(screen.getByRole("combobox", { name: "Jurusan" }))).toBe(true)
+
+  await user.type(screen.getByRole("combobox", { name: "Jurusan" }), "tani")
+  expect(screen.queryByRole("option", { name: "S-1 Kehutanan" })).toBeNull()
+  await user.click(screen.getByRole("option", { name: "S-1 Ilmu Pertanian" }))
+
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pilih jurusan" })).toBeNull())
+  expect(heading()).toContain("S-1 Ilmu Pertanian")
+  expect(param()).toBe("s-1-ilmu-pertanian")
+})
+
+test("picking a region writes it to the URL and closes the panel", async () => {
+  history.replaceState(null, "", "/jurusan?jurusan=s-1-kehutanan")
+  const user = userEvent.setup()
+  render(<jurusan.JurusanFeature data={data} />)
+
+  await user.click(screen.getByRole("button", { name: "mana saja" }))
+  await screen.findByRole("dialog", { name: "Pilih wilayah" })
+  await user.click(screen.getByRole("button", { name: "Kalimantan" }))
+
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pilih wilayah" })).toBeNull())
+  expect(new URLSearchParams(location.search).get("wilayah")).toBe("kal")
 })
