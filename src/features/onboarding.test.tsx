@@ -74,7 +74,7 @@ beforeAll(async () => {
 })
 
 test("eligibleRows keeps the major, age, region and opted-in special types", () => {
-  const all = { age: "", islands: [], special: [] }
+  const all = { age: "", islands: [], provinces: [], special: [] }
   expect(titles(mod.eligibleRows(data, 0, all))).toEqual([
     "Statistisi Ahli Pertama",
     "Dokter Ahli Pertama",
@@ -98,7 +98,7 @@ test("eligibleRows keeps the major, age, region and opted-in special types", () 
 
 test("topPicks adds most seats and highest pay only when they beat the best match", () => {
   const ranked = mod.rankRows(
-    mod.eligibleRows(data, 0, { age: "", islands: [], special: [] })
+    mod.eligibleRows(data, 0, { age: "", islands: [], provinces: [], special: [] })
   )
   expect(ranked[0].title).toBe("Statistisi Ahli Pertama")
   expect(mod.topPicks(ranked).map((p) => [p.label, p.row.title])).toEqual([
@@ -123,15 +123,34 @@ test("a shared link names the major by slug", () => {
 test("profileFromQuery drops values it doesn't know", () => {
   expect(
     mod.profileFromQuery(
+      data,
       new URLSearchParams(
-        "usia=27x&wilayah=kal,mars&khusus=PUTRA%2FPUTRI%20PAPUA,X"
+        "usia=27x&wilayah=kal,mars&provinsi=kalimantan-selatan,jawa-barat,atlantis&khusus=PUTRA%2FPUTRI%20PAPUA,X"
       )
     )
   ).toEqual({
     age: "27",
     islands: ["kal"],
+    // Jawa Barat is dropped: Jawa wasn't picked.
+    provinces: ["63"],
     special: ["PUTRA/PUTRI PAPUA"],
   })
+})
+
+test("picking a province narrows its island but keeps the Regional seats", () => {
+  const kal: Dataset = {
+    ...data,
+    provinces: { "63": "Kalimantan Selatan", "62": "Kalimantan Tengah", "R-KAL": "Regional Kalimantan" },
+    rows: [
+      row(0, "Di Kalsel", { province: "63" }),
+      row(1, "Di Kalteng", { province: "62" }),
+      row(2, "Regional", { province: "R-KAL" }),
+    ],
+  }
+  expect(mod.islandProvinces(kal, "kal")).toEqual(["63", "62"])
+  const p = { age: "", islands: ["kal"], provinces: ["63"], special: [] }
+  expect(titles(mod.eligibleRows(kal, 0, p))).toEqual(["Di Kalsel", "Regional"])
+  expect(titles(mod.eligibleRows(kal, 0, { ...p, provinces: [] }))).toEqual(["Di Kalsel", "Di Kalteng", "Regional"])
 })
 
 test("an agent can answer the questions and land on recommendations", async () => {
@@ -173,6 +192,7 @@ test("an agent can answer the questions and land on recommendations", async () =
   expect(JSON.parse(localStorage.getItem("casn:profile")!)).toEqual({
     age: "33",
     islands: ["kal"],
+    provinces: [],
     special: [],
   })
 

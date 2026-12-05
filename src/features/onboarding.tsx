@@ -39,7 +39,11 @@ import {
   majorLabel,
   matchesAge,
   matchesMajor,
+  provinceFromSlug,
+  provinceName,
+  provinceSlug,
   seatsBy,
+  SPECIAL_PLACES,
   SPECIAL_TYPES,
   type Dataset,
   type Formasi,
@@ -50,13 +54,35 @@ import { sortByPay } from "./gaji"
 const islandIds: string[] = ISLANDS.map((i) => i.id)
 const specialValues: string[] = SPECIAL_TYPES.map((s) => s.value)
 
+/** The provinces of an island, by id, without the Regional and "Ditentukan instansi" places. */
+export function islandProvinces(data: Dataset, islandId: string) {
+  const island = ISLANDS.find((i) => i.id === islandId)
+  return Object.keys(data.provinces)
+    .filter((id) => !SPECIAL_PLACES.includes(id) && !!island?.test(id))
+    .sort((a, b) => provinceName(data, a).localeCompare(provinceName(data, b)))
+}
+
+/** Keeps only the provinces that sit in one of the chosen islands. */
+const provincesIn = (islands: string[], provinces: string[]) =>
+  provinces.filter((id) =>
+    islands.some((i) => ISLANDS.find((x) => x.id === i)?.test(id))
+  )
+
 /** Profile from the URL, so a results link can be shared. Unknown values are dropped. */
-export function profileFromQuery(query: URLSearchParams): Profile {
+export function profileFromQuery(
+  data: Dataset,
+  query: URLSearchParams
+): Profile {
   const list = (key: string, allowed: string[]) =>
     (query.get(key)?.split(",") ?? []).filter((v) => allowed.includes(v))
+  const islands = list("wilayah", islandIds)
+  const provinces = (query.get("provinsi")?.split(",") ?? [])
+    .map((slug) => provinceFromSlug(data, slug))
+    .filter((id): id is string => id != null && !SPECIAL_PLACES.includes(id))
   return {
     age: query.get("usia")?.replace(/\D/g, "").slice(0, 2) ?? "",
-    islands: list("wilayah", islandIds),
+    islands,
+    provinces: provincesIn(islands, provinces),
     special: list("khusus", specialValues),
   }
 }
@@ -69,15 +95,38 @@ export function majorFromQuery(
   return majorFromParam(data, query.get("jurusan"), mine)
 }
 
-const PROFILE_KEYS = ["jurusan", "usia", "wilayah", "khusus"]
+const PROFILE_KEYS = ["jurusan", "usia", "wilayah", "provinsi", "khusus"]
 
 function profileQuery(data: Dataset, major: number | null, p: Profile) {
   return {
     jurusan: major == null ? null : majorParam(data, major),
     usia: p.age || null,
     wilayah: p.islands.join(",") || null,
+    provinsi: p.provinces.map((id) => provinceSlug(data, id)).join(",") || null,
     khusus: p.special.join(",") || null,
   }
+}
+
+/**
+ * Whether a row sits where this person wants to work. Picking provinces narrows
+ * their island to them, but keeps the island's Regional seats, since those can
+ * be placed in any of its provinces.
+ */
+function inRegion(r: Formasi, p: Profile) {
+  // No region, or all six without provinces, means anywhere, including seats the agency places itself.
+  if (p.islands.length === 0) return true
+  if (p.islands.length === ISLANDS.length && p.provinces.length === 0)
+    return true
+  return p.islands.some((id) => {
+    if (!inIsland(r, id)) return false
+    const island = ISLANDS.find((i) => i.id === id)!
+    const picked = p.provinces.filter((prov) => island.test(prov))
+    return (
+      picked.length === 0 ||
+      r.province === island.regional ||
+      picked.includes(r.province)
+    )
+  })
 }
 
 /** Formations this person can apply to: their major, their age, the regions they chose, and general or their special types. */
@@ -91,10 +140,7 @@ export function eligibleRows(
     (r) =>
       matchesMajor(r, major) &&
       matchesAge(r, age) &&
-      // All six regions means anywhere, including seats the agency places itself.
-      (p.islands.length === 0 ||
-        p.islands.length === ISLANDS.length ||
-        p.islands.some((i) => inIsland(r, i))) &&
+      inRegion(r, p) &&
       (r.type === "UMUM" || p.special.includes(r.type))
   )
 }
@@ -153,7 +199,7 @@ function Wizard({ data }: { data: Dataset }) {
     () => majorFromQuery(data, query, myMajor) ?? myMajor
   )
   const [p, setDraft] = useState<Profile>(() =>
-    fromLink ? profileFromQuery(query) : stored
+    fromLink ? profileFromQuery(data, query) : stored
   )
   // Keep every answer, so leaving halfway doesn't lose it.
   const setP = (next: Profile) => {
@@ -223,20 +269,75 @@ function Wizard({ data }: { data: Dataset }) {
     {
       title: "Mau ditempatkan di mana?",
       control: (
-        <ToggleGroup
-          multiple
-          value={p.islands}
-          onValueChange={(v) => setP({ ...p, islands: v as string[] })}
-          spacing={2}
-          className="flex-wrap"
-          aria-label="Wilayah"
-        >
-          {ISLANDS.map((i) => (
-            <ToggleGroupItem key={i.id} value={i.id} className={chip}>
-              {i.label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <div className="flex flex-col gap-6">
+          <ToggleGroup
+            multiple
+            value={p.islands}
+            onValueChange={(v) => {
+              const islands = v as string[]
+              setP({
+                ...p,
+                islands,
+                provinces: provincesIn(islands, p.provinces),
+              })
+            }}
+            spacing={2}
+            className="flex-wrap"
+            aria-label="Wilayah"
+          >
+            {ISLANDS.map((i) => (
+              <ToggleGroupItem key={i.id} value={i.id} className={chip}>
+                {i.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          {/* Six islands is anywhere, so provinces only narrow a shorter pick. */}
+          {p.islands.length < ISLANDS.length &&
+            p.islands.map((id) => {
+              const island = ISLANDS.find((i) => i.id === id)!
+              const own = islandProvinces(data, id)
+              return (
+                <div key={id} className="flex flex-col gap-2">
+                  <p className="text-sm opacity-80">
+                    Provinsi di {island.label} (opsional)
+                  </p>
+                  <ToggleGroup
+                    multiple
+                    value={p.provinces.filter((prov) => own.includes(prov))}
+                    onValueChange={(v) =>
+                      setP({
+                        ...p,
+                        provinces: [
+                          ...p.provinces.filter((prov) => !own.includes(prov)),
+                          ...(v as string[]),
+                        ],
+                      })
+                    }
+                    spacing={2}
+                    className="flex-wrap"
+                    aria-label={`Provinsi di ${island.label}`}
+                  >
+                    {own.map((prov) => (
+                      <ToggleGroupItem
+                        key={prov}
+                        value={prov}
+                        size="sm"
+                        className={chip}
+                      >
+                        {provinceName(data, prov)}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                </div>
+              )
+            })}
+          {p.provinces.length > 0 && (
+            <p className="text-sm opacity-80">
+              Kursi Regional tetap ikut, karena penempatannya bisa di provinsi
+              mana saja di pulaunya.
+            </p>
+          )}
+        </div>
       ),
     },
     {
@@ -328,7 +429,9 @@ function Results({ data }: { data: Dataset }) {
   const key = PROFILE_KEYS.map((k) => query.get(k)).join("|")
   const p = useMemo(
     () =>
-      PROFILE_KEYS.some((k) => query.has(k)) ? profileFromQuery(query) : stored,
+      PROFILE_KEYS.some((k) => query.has(k))
+        ? profileFromQuery(data, query)
+        : stored,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [key, stored]
   )
@@ -381,11 +484,25 @@ function Results({ data }: { data: Dataset }) {
       </div>
     )
 
+  // Regional seats stay in when provinces are picked, so say how many and why.
+  const regional =
+    p.provinces.length > 0
+      ? sum(rows.filter((r) => SPECIAL_PLACES.includes(r.province)))
+      : 0
+
   const summary = [
     majorLabel(data.majors[major]),
     p.age && `${p.age} th`,
-    p.islands.length < ISLANDS.length &&
-      p.islands.map((id) => ISLANDS.find((i) => i.id === id)!.label).join(", "),
+    (p.islands.length < ISLANDS.length || p.provinces.length > 0) &&
+      p.islands
+        .map((id) => {
+          const island = ISLANDS.find((i) => i.id === id)!
+          const picked = p.provinces.filter((prov) => island.test(prov))
+          return picked.length
+            ? picked.map((prov) => provinceName(data, prov)).join(", ")
+            : island.label
+        })
+        .join(", "),
     ...p.special.map((v) => SPECIAL_TYPES.find((s) => s.value === v)!.label),
   ]
     .filter(Boolean)
@@ -394,7 +511,15 @@ function Results({ data }: { data: Dataset }) {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8 md:py-12">
       <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
-        <PageTitle sub={summary}>Untukmu</PageTitle>
+        <div className="flex flex-col gap-1">
+          <PageTitle sub={summary}>Untukmu</PageTitle>
+          {regional > 0 && (
+            <p className="text-sm text-muted-foreground">
+              Termasuk {formatNumber(regional)} kursi Regional, bisa ditempatkan
+              di provinsi mana saja di pulaunya.
+            </p>
+          )}
+        </div>
         <Button
           variant="outline"
           size="sm"
