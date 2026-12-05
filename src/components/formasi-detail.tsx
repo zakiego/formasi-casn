@@ -249,7 +249,7 @@ export function FormasiDetail({ data, row }: { data: Dataset; row: Formasi | nul
             <div className="min-h-0 flex-1 overflow-y-auto">
               <Body data={data} row={r} />
             </div>
-            <DrawerFooter className="border-t">
+            <DrawerFooter className="border-t pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <Actions row={r} />
             </DrawerFooter>
           </>
