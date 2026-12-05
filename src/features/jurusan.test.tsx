@@ -90,3 +90,19 @@ test("opening the page without a major puts Jurusanku in the URL, and a new pick
   expect(param()).toBe("s-1-ilmu-pertanian")
   expect(heading()).toContain("S-1 Ilmu Pertanian")
 })
+
+test("age, region and special types live in the URL too", () => {
+  history.replaceState(null, "", "/jurusan?jurusan=s-1-kehutanan&usia=30&wilayah=kal&khusus=PENYANDANG%20DISABILITAS")
+  render(<jurusan.JurusanFeature data={data} />)
+  expect(screen.getByRole("textbox", { name: "Usia" })).toHaveProperty("value", "30")
+  expect(heading()).toContain("Kalimantan")
+  expect(screen.getByRole("button", { name: "Disabilitas" }).getAttribute("aria-pressed")).toBe("true")
+
+  act(() => {
+    const input = screen.getByRole("textbox", { name: "Usia" })
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!
+    setter.call(input, "27")
+    input.dispatchEvent(new Event("input", { bubbles: true }))
+  })
+  expect(new URLSearchParams(location.search).get("usia")).toBe("27")
+})

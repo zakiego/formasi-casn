@@ -77,8 +77,7 @@ function metaFor(data: Dataset, route: Route, major: number | null): PageMeta {
       return agencyMeta(agency, a, totals(rows), new Set(rows.map((r) => r.title)).size)
     }
     case "jurusan": {
-      const param = route.query.get("jurusan")
-      const shown = (param ? majorFromParam(data, param) : null) ?? major
+      const shown = majorFromParam(data, route.query.get("jurusan"), major) ?? major
       if (shown == null) return jurusanMeta()
       return jurusanMeta(majorLabel(data.majors[shown]), totals(data.rows.filter((r) => r.majors.includes(shown))))
     }

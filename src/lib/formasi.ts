@@ -228,9 +228,14 @@ export function majorParam(data: Dataset, major: number) {
   return slugify(data.majors[major])
 }
 
-/** Accepts a major param or the raw name. Returns null when nothing matches. */
-export function majorFromParam(data: Dataset, param: string) {
-  const i = data.majors.findIndex((m) => m === param || slugify(m) === param)
+/**
+ * The major from `?jurusan=s-1-hukum`, so a shared link works without the sender's Jurusanku.
+ * A few majors share a slug ("&" and "dan"); prefer the one already in Jurusanku.
+ */
+export function majorFromParam(data: Dataset, param: string | null, mine: number | null = null) {
+  if (!param) return null
+  if (mine != null && slugify(data.majors[mine]) === param) return mine
+  const i = data.majors.findIndex((m) => slugify(m) === param)
   return i === -1 ? null : i
 }
 

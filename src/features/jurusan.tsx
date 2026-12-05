@@ -48,12 +48,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
   const [mine, setMajor] = useMajor()
   const { query } = useRoute()
   const param = query.get("jurusan")
-  // A few majors share a slug ("&" and "dan"), so keep Jurusanku when it matches.
-  const fromUrl = useMemo(() => {
-    if (!param) return null
-    if (mine != null && majorParam(data, mine) === param) return mine
-    return majorFromParam(data, param)
-  }, [data, param, mine])
+  const fromUrl = useMemo(() => majorFromParam(data, param, mine), [data, param, mine])
   const major = fromUrl ?? mine
   // The URL and Jurusanku follow each other: a shared link sets Jurusanku, and a pick anywhere (this page or the header) updates the link.
   const lastMine = useRef(mine)
