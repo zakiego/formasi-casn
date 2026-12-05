@@ -1,5 +1,5 @@
 // What a shared link shows: the title, description and share card for any page,
-// including the ones a query changes (?f=, ?q=, ?jurusan=, ?t=). Used by the
+// including the ones a query changes (?f=, ?q=, ?jurusan= with its filters, ?t=). Used by the
 // prerender for every page path and by the share server for links with a query.
 import {
   agencyFromSlug,
@@ -7,15 +7,18 @@ import {
   formatAge,
   formatNumber,
   formatPay,
+  jurusanScope,
   levelFromSlug,
   levelLabel,
   majorFromParam,
   majorLabel,
   majorsFromSlug,
+  matchesScope,
   placeLabel,
   provinceFromSlug,
   provinceName,
   regencyFromSlug,
+  scopeWords,
   SPECIAL_PLACES,
   titleCase,
   type Dataset,
@@ -121,8 +124,12 @@ function cardFor(data: Dataset, route: Route): OgCard {
     case "jurusan": {
       const major = majorFromParam(data, route.query.get("jurusan"))
       if (major == null) return plain("Cek formasi sesuai jurusan", "Isi jurusan, usia dan wilayah, lalu lihat formasi yang bisa kamu lamar.")
-      const rows = data.rows.filter((r) => r.majors.includes(major))
-      return { kicker: "Formasi untuk jurusan", title: majorLabel(data.majors[major]), stat: seats(rows, formasiLine(rows)), values: seatsByProvince(rows) }
+      const scope = jurusanScope(route.query)
+      const rows = data.rows.filter((r) => r.majors.includes(major) && matchesScope(r, scope))
+      // The filters sit above the major as one phrase: "Umur 27, di Kalimantan".
+      const words = scopeWords(scope).join(", ")
+      const kicker = words ? words[0].toUpperCase() + words.slice(1) : "Formasi untuk jurusan"
+      return { kicker, title: majorLabel(data.majors[major]), stat: seats(rows, formasiLine(rows)), values: seatsByProvince(rows) }
     }
     case "pendidikan": {
       const level = a ? levelFromSlug(data, a) : null

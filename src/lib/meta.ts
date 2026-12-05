@@ -32,7 +32,7 @@ export function ogImagePath(path: string) {
 export const OG_ORIGIN = "https://casn-og.zakiego.com"
 
 // Query params that change what a page shows. Sort order and the dev fixtures don't.
-const SHARE_PARAMS: Record<string, string[]> = { cari: ["q"], jurusan: ["jurusan"], instansi: ["t"] }
+const SHARE_PARAMS: Record<string, string[]> = { cari: ["q"], jurusan: ["jurusan", "usia", "wilayah", "khusus"], instansi: ["t"] }
 
 /** The part of a query that gets its own share card, in a fixed order so caches line up. "" when none. */
 export function shareQuery(path: string, query: URLSearchParams) {
@@ -113,7 +113,14 @@ export function agencyMeta(name: string, slug: string, t: Totals, titles: number
   }
 }
 
-export function jurusanMeta(major?: string, t?: Totals): PageMeta {
+/** `scope` is the age, region and special types in words, e.g. ["umur 27", "di Kalimantan"]. */
+export function jurusanMeta(major?: string, t?: Totals, scope: string[] = []): PageMeta {
+  if (major && t && scope.length)
+    return {
+      path: "/jurusan",
+      title: withSite(`Formasi CPNS 2026 untuk ${major}, ${scope.join(", ")} (${n(t.seats)} Kursi)`),
+      description: `${n(t.formasi)} formasi CASN 2026 menerima ${major}, ${scope.join(", ")}. Lihat sebarannya per provinsi, gaji dan usia maksimal.`,
+    }
   if (major && t)
     return {
       path: "/jurusan",

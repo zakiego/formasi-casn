@@ -337,6 +337,34 @@ export function inIsland(row: Formasi, islandId: string) {
   return !!isl && (isl.test(row.province) || row.province === isl.regional)
 }
 
+/** What /jurusan filters on besides the major: age, one region and the special formations shown next to the general ones. */
+export type JurusanScope = { age: number | null; island: string | null; special: string[] }
+
+/** Reads ?usia=, ?wilayah= and ?khusus=. An unknown or multi-region value (from /mulai) means anywhere. */
+export function jurusanScope(query: URLSearchParams): JurusanScope {
+  const age = query.get("usia")?.replace(/\D/g, "").slice(0, 2)
+  return {
+    age: age ? Number(age) : null,
+    island: ISLANDS.find((i) => i.id === query.get("wilayah"))?.id ?? null,
+    special: query.get("khusus")?.split(",").filter(Boolean) ?? [],
+  }
+}
+
+export function matchesScope(row: Formasi, scope: JurusanScope) {
+  return matchesAge(row, scope.age) && (!scope.island || inIsland(row, scope.island)) && (row.type === "UMUM" || scope.special.includes(row.type))
+}
+
+/** The scope in words, e.g. ["umur 27", "di Kalimantan", "termasuk Cumlaude"]. Empty when nothing is set. */
+export function scopeWords(scope: JurusanScope) {
+  const island = ISLANDS.find((i) => i.id === scope.island)
+  const special = SPECIAL_TYPES.filter((t) => scope.special.includes(t.value)).map((t) => t.label)
+  return [
+    scope.age != null && `umur ${scope.age}`,
+    island && `di ${island.label}`,
+    special.length > 0 && `termasuk ${special.join(", ")}`,
+  ].filter((w): w is string => !!w)
+}
+
 /** A stable hue per string, for agency color coding. */
 export function hueOf(s: string) {
   let h = 0

@@ -15,13 +15,13 @@ import { useMajor } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import {
   formatNumber,
-  inIsland,
   ISLANDS,
   majorLabel,
   majorFromParam,
   majorParam,
-  matchesAge,
+  jurusanScope,
   matchesMajor,
+  matchesScope,
   provinceName,
   provincePath,
   seatsBy,
@@ -96,11 +96,9 @@ export function JurusanFeature({ data }: { data: Dataset }) {
   const setSort = (v: "seats" | "pay") => setParam("urut", v === "pay" ? "gaji" : null)
 
   const rows = useMemo(() => {
-    const a = age ? Number(age) : null
-    return data.rows.filter(
-      (r) => matchesMajor(r, major) && matchesAge(r, a) && (!island || inIsland(r, island)) && (r.type === "UMUM" || special.includes(r.type))
-    )
-  }, [data, major, age, island, query])
+    const scope = jurusanScope(query)
+    return data.rows.filter((r) => matchesMajor(r, major) && matchesScope(r, scope))
+  }, [data, major, query])
   const spread = useMemo(() => [...seatsBy(rows, (r) => r.province).entries()].sort((a, b) => b[1] - a[1]).slice(0, 10), [rows])
   const list = useMemo(
     () => [...rows].sort((a, b) => (sort === "seats" ? b.seats - a.seats : (b.payMax ?? 0) - (a.payMax ?? 0))),
