@@ -170,8 +170,6 @@ function Body({ data, row }: { data: Dataset; row: Formasi }) {
       <Facts data={data} row={row} />
       {row.regency && (
         <Button variant="link" size="sm" className="h-auto self-start px-0 text-left whitespace-normal" render={<a href={regencyPath(data, row.province, row.regency)} />}>
-  provinceName,
-  provincePath,
           <MapPinIcon data-icon="inline-start" />
           Semua formasi di {row.regency}
         </Button>
