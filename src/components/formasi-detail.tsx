@@ -312,17 +312,17 @@ export function FormasiDetail({ data, row }: { data: Dataset; row: Formasi | nul
   if (desktop) {
     return (
       <Sheet open={open} onOpenChange={(o) => !o && close()}>
-        <SheetContent className="w-[460px] gap-0 sm:max-w-[460px]">
+        <SheetContent initialFocus="content" className="w-[460px] gap-0 outline-none sm:max-w-[460px]">
           {r && (
             <>
               <SheetHeader className="flex-row items-start gap-3 pr-12">
                 <AgencyLogo agency={r.agency} size="lg" />
                 <div className="flex min-w-0 flex-col gap-1">
-                <SheetTitle>{titleCase(r.title)}</SheetTitle>
-                <SheetDescription>{r.agency}</SheetDescription>
+                  <SheetTitle className="break-words">{titleCase(r.title)}</SheetTitle>
+                  <SheetDescription className="break-words">{r.agency}</SheetDescription>
                 </div>
               </SheetHeader>
-              <div className="min-h-0 flex-1 overflow-y-auto">
+              <div key={r.key} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 <Body data={data} row={r} />
               </div>
               <SheetFooter className="border-t">
@@ -340,18 +340,20 @@ export function FormasiDetail({ data, row }: { data: Dataset; row: Formasi | nul
     // around the sheet. On iOS a swipe-dismissed sheet came back when the page was
     // scrolled afterwards, so the drawer follows the finger with the pointer driver.
     <Drawer driver="pointer" open={open} onOpenChange={(o) => !o && close()}>
-      <DrawerContent>
-            <div aria-hidden className="mx-auto mt-2 h-1 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
+      {/* Focus the panel, not its first link: no stray focus ring, and no jump to that link on a phone. */}
+      <DrawerContent initialFocus="content">
+        <div aria-hidden className="mx-auto mt-2 h-1 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
         {r && (
           <>
             <DrawerHeader className="flex-row items-start gap-3 text-left group-data-[swipe-axis=y]/drawer-popup:text-left">
               <AgencyLogo agency={r.agency} size="lg" />
               <div className="flex min-w-0 flex-col gap-1">
-              <DrawerTitle>{titleCase(r.title)}</DrawerTitle>
-              <DrawerDescription>{r.agency}</DrawerDescription>
+                <DrawerTitle className="break-words">{titleCase(r.title)}</DrawerTitle>
+                <DrawerDescription className="break-words">{r.agency}</DrawerDescription>
               </div>
             </DrawerHeader>
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            {/* Keyed by row: a formation opened from "Jabatan sama" starts at the top, collapsed. */}
+            <div key={r.key} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <Body data={data} row={r} />
             </div>
             <DrawerFooter className="border-t pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
