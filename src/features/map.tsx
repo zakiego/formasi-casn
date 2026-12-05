@@ -3,9 +3,9 @@ import { SearchIcon, SearchXIcon } from "lucide-react"
 
 import { openFormasi } from "@/components/formasi-detail"
 import { IndonesiaMap } from "@/components/indonesia-map"
+import { PageNav } from "@/components/page-nav"
 import { BarRow, FormasiList, PageTitle } from "@/components/shell"
 import { Badge } from "@/components/ui/badge"
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
@@ -31,35 +31,7 @@ import { MineSwitch, payRange, sum, useScopedRows } from "./common"
 
 const PROVINCE_LEVEL = "__prov"
 
-function Crumbs({ data, prov, reg }: { data: Dataset; prov?: string; reg?: string }) {
-  return (
-    <Breadcrumb>
-      <BreadcrumbList>
-        <BreadcrumbItem>
-          <BreadcrumbLink href={href("/peta")}>Peta</BreadcrumbLink>
-        </BreadcrumbItem>
-        {prov && (
-          <>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              {reg ? <BreadcrumbLink href={provincePath(data, prov)}>{provinceName(data, prov)}</BreadcrumbLink> : <BreadcrumbPage>{provinceName(data, prov)}</BreadcrumbPage>}
-            </BreadcrumbItem>
-          </>
-        )}
-        {reg && (
-          <>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage>{reg === PROVINCE_LEVEL ? "Tingkat provinsi" : reg}</BreadcrumbPage>
-            </BreadcrumbItem>
-          </>
-        )}
-      </BreadcrumbList>
-    </Breadcrumb>
-  )
-}
-
-function Stats({ rows }: { rows: Formasi[] }) {
+export function Stats({ rows }: { rows: Formasi[] }) {
   const [lo, hi] = payRange(rows)
   const items = [
     { label: "Kursi", value: formatNumber(sum(rows)) },
@@ -79,7 +51,7 @@ function Stats({ rows }: { rows: Formasi[] }) {
   )
 }
 
-function FilteredList({ data, rows, placeholder, showUnit }: { data: Dataset; rows: Formasi[]; placeholder: string; showUnit?: boolean }) {
+export function FilteredList({ data, rows, placeholder, showUnit }: { data: Dataset; rows: Formasi[]; placeholder: string; showUnit?: boolean }) {
   const [q, setQ] = useState("")
   const [agency, setAgency] = useState("")
   const dq = useDeferredValue(normalize(q.trim()))
@@ -172,7 +144,7 @@ function Province({ data, rows, prov }: { data: Dataset; rows: Formasi[]; prov: 
   const isRegional = SPECIAL_PLACES.includes(prov)
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
-      <Crumbs data={data} prov={prov} />
+      <PageNav parent={{ href: href("/peta"), label: "Semua provinsi" }} />
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <PageTitle>{provinceName(data, prov)}</PageTitle>
         <MineSwitch data={data} />
@@ -212,7 +184,7 @@ function Regency({ data, rows, prov, reg }: { data: Dataset; rows: Formasi[]; pr
   )
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-8">
-      <Crumbs data={data} prov={prov} reg={reg} />
+      <PageNav parent={{ href: provincePath(data, prov), label: provinceName(data, prov) }} />
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <PageTitle sub={provinceName(data, prov)}>{reg === PROVINCE_LEVEL ? "Tingkat provinsi" : reg}</PageTitle>
         <MineSwitch data={data} />

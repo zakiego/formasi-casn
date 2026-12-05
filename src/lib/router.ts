@@ -33,6 +33,10 @@ export function useRoute(): Route {
 
 const notify = () => window.dispatchEvent(new Event(EVENT))
 
+/** How many in-app pages sit behind this history entry. */
+const depth = (): number => (history.state as { depth?: number } | null)?.depth ?? 0
+const push = (url: string) => history.pushState({ depth: depth() + 1 }, "", url)
+
 export function href(path: string, query?: Record<string, string | number | null | undefined>) {
   const q = new URLSearchParams()
   for (const [k, v] of Object.entries(query ?? {})) if (v != null && v !== "") q.set(k, String(v))
@@ -41,7 +45,7 @@ export function href(path: string, query?: Record<string, string | number | null
 }
 
 export function go(path: string, query?: Record<string, string | number | null | undefined>) {
-  history.pushState(null, "", href(path, query))
+  push(href(path, query))
   notify()
 }
 
@@ -51,7 +55,7 @@ export function setParam(key: string, value: string | null) {
   if (value == null || value === "") q.delete(key)
   else q.set(key, value)
   const qs = q.toString()
-  history.replaceState(null, "", `${location.pathname}${qs ? `?${qs}` : ""}`)
+  history.replaceState(history.state, "", `${location.pathname}${qs ? `?${qs}` : ""}`)
   notify()
 }
 
@@ -78,13 +82,19 @@ export function useLinkInterception() {
       if (url.origin !== location.origin || /\.(json|png|webp|svg|xml|txt)$/.test(url.pathname)) return
       e.preventDefault()
       if (url.pathname + url.search !== getLocation()) {
-        history.pushState(null, "", url.pathname + url.search)
+        push(url.pathname + url.search)
         notify()
       }
     }
     document.addEventListener("click", onClick)
     return () => document.removeEventListener("click", onClick)
   }, [])
+}
+
+/** Go to the previous page, or to `fallback` when the page was opened directly. */
+export function back(fallback: string) {
+  if (depth() > 0) history.back()
+  else go(fallback)
 }
 
 export function useScrollTopOnPath(path: string) {
