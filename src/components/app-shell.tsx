@@ -107,7 +107,10 @@ function JumpPalette({ data, open, onOpenChange }: { data: Dataset; open: boolea
   const groups = [...new Set(hits.map((h) => h.group))]
 
   return (
-    <CommandDialog className="animate-none!" overlayClassName="animate-none!" open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setQ("") }} title="Lompat ke" description="Cari provinsi, kab/kota, jabatan, instansi atau jurusan">
+    <CommandDialog
+      // On a phone the palette sits near the top, so the keyboard doesn't cover the results.
+      className="animate-none! max-md:top-[calc(env(safe-area-inset-top)+1rem)]"
+      overlayClassName="animate-none!" open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setQ("") }} title="Lompat ke" description="Cari provinsi, kab/kota, jabatan, instansi atau jurusan">
       <Command query={q} onQueryChange={setQ} filter={false}>
         <CommandInput className="text-base md:text-sm" placeholder="Provinsi, kab/kota, jabatan, jurusan…" />
         <CommandList>
