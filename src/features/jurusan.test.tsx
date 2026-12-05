@@ -106,3 +106,9 @@ test("age, region and special types live in the URL too", () => {
   })
   expect(new URLSearchParams(location.search).get("usia")).toBe("27")
 })
+
+test("a region the page doesn't know falls back to anywhere instead of crashing", () => {
+  history.replaceState(null, "", "/jurusan?jurusan=s-1-kehutanan&wilayah=kal,sul")
+  render(<jurusan.JurusanFeature data={data} />)
+  expect(heading()).toContain("mana saja")
+})

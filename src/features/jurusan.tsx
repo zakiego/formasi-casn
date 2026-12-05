@@ -59,7 +59,8 @@ export function JurusanFeature({ data }: { data: Dataset }) {
     else if (mineChanged || fromUrl == null) setParam("jurusan", mine == null ? null : majorParam(data, mine))
   }, [data, fromUrl, mine, setMajor])
   const age = query.get("usia") ?? ""
-  const island = query.get("wilayah")
+  // One region here; an unknown or multi-region value (from /mulai) means anywhere.
+  const island = ISLANDS.find((i) => i.id === query.get("wilayah"))?.id ?? null
   const special = query.get("khusus")?.split(",").filter(Boolean) ?? []
   const sort: "seats" | "pay" = query.get("urut") === "gaji" ? "pay" : "seats"
   const setAge = (v: string) => setParam("usia", v || null)
@@ -78,7 +79,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
     () => [...rows].sort((a, b) => (sort === "seats" ? b.seats - a.seats : (b.payMax ?? 0) - (a.payMax ?? 0))),
     [rows, sort]
   )
-  const islandLabel = island ? ISLANDS.find((i) => i.id === island)!.label : "mana saja"
+  const islandLabel = island ? ISLANDS.find((i) => i.id === island)?.label ?? "mana saja" : "mana saja"
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-8">
