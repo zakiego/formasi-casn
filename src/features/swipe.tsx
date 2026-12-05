@@ -17,7 +17,7 @@ const EASE = "cubic-bezier(.32,.72,0,1)"
 function Card({ data, row }: { data: Dataset; row: Formasi }) {
   const hue = hueOf(row.agency)
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-4xl bg-[#fbf8f2] text-[#1d1a16] shadow-[0_24px_60px_-20px_rgb(0_0_0/0.6)] ring-1 ring-black/10">
+    <div className="flex h-full flex-col overflow-hidden rounded-4xl bg-[#fbf8f2] text-[#1d1a16] shadow-[0_18px_40px_-18px_rgb(60_40_10/0.3)] ring-1 ring-black/10">
       <div className="flex items-center justify-between px-5 pt-5 pb-4" style={{ background: `oklch(0.92 0.06 ${hue})` }}>
         <span className="flex min-w-0 items-center gap-2 text-sm font-semibold" style={{ color: `oklch(0.32 0.1 ${hue})` }}>
           <AgencyLogo agency={row.agency} className="after:border-black/10" />

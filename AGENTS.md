@@ -23,7 +23,7 @@ docs/style/            the shared writing, code, ui and git rules
 
 - UI is built from the shadcn components in `src/components/ui/` on the ui-sdk base. Compose with `render`, never `asChild`. Toasts use the `toast` component. Don't hand-roll a widget with `role=` when a component covers it.
 - Every control has an accessible name, so `createAgent` can find it. `src/features/saved.test.tsx` is the agent test to copy.
-- Dark only. Colors come from the tokens in `src/index.css`. The font is Inter Variable.
+- Light only, on the Kertas palette (warm paper, deep teal accent). Colors come from the `:root` tokens in `src/index.css`. The font is Inter Variable.
 - Every feature respects Jurusanku through `useScopedRows`. A new list of formations goes through it too.
 - Filters that change what a page shows live in the URL (`setParam`), so a link can be shared.
 - Province comes from parsing the location text in `scripts/build-data.py`. Rows it can't place are "Ditentukan instansi", and units that span several provinces are "Regional <area>". Never guess a province.

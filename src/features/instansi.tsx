@@ -88,7 +88,7 @@ export function InstansiFeature({ data, agency, title }: { data: Dataset; agency
               >
                 <span
                   className="flex h-full w-full flex-col justify-between overflow-hidden rounded-xl p-2.5 transition-transform duration-150 ease-[cubic-bezier(.23,1,.32,1)] group-active/tile:scale-[0.98] md:p-3"
-                  style={{ background: rest ? "oklch(0.28 0.02 220)" : `oklch(0.36 0.075 ${r.hue})`, color: rest ? "oklch(0.75 0.02 220)" : `oklch(0.93 0.05 ${r.hue})` }}
+                  style={{ background: rest ? "oklch(0.93 0.008 85)" : `oklch(0.9 0.055 ${r.hue})`, color: rest ? "oklch(0.45 0.02 60)" : `oklch(0.32 0.08 ${r.hue})` }}
                 >
                   {big && !agency && <AgencyLogo agency={r.key} size="lg" className="mb-2" />}
                   {!tiny && (
