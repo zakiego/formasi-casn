@@ -48,7 +48,19 @@ export function MajorPicker({
       // half-width list. Inside a Popover, use MajorMenu instead.
       presentation="popover"
     >
-      <ComboboxInput id={id} aria-label="Jurusan" placeholder={placeholder} showClear={value != null} className={className} />
+      <ComboboxInput
+        id={id}
+        aria-label="Jurusan"
+        placeholder={placeholder}
+        showClear={value != null}
+        className={className}
+        // With a major picked, the field holds its name. Selecting it on focus lets typing
+        // start a new search instead of appending to the name and finding nothing.
+        onFocus={(e) => {
+          const input = e.currentTarget
+          requestAnimationFrame(() => input.select())
+        }}
+      />
       <ComboboxContent>
         <ComboboxEmpty>Jurusan tidak ditemukan</ComboboxEmpty>
         <ComboboxList>
