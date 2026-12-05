@@ -209,7 +209,7 @@ export function SearchFeature({ data, initial }: { data: Dataset; initial: strin
               <Badge variant="secondary" className="gap-1 pr-0.5">
                 <MapPinIcon />
                 {parsed.place.label}
-                <Button variant="ghost" size="icon-xs" className="size-4 rounded-full" aria-label="Abaikan lokasi" onClick={() => setDropPlace(true)}>
+                <Button variant="ghost" size="icon-xs" className="relative size-4 rounded-full after:absolute after:-inset-2" aria-label="Abaikan lokasi" onClick={() => setDropPlace(true)}>
                   <XIcon />
                 </Button>
               </Badge>
@@ -218,7 +218,7 @@ export function SearchFeature({ data, initial }: { data: Dataset; initial: strin
               <Badge variant="secondary" className="gap-1 pr-0.5">
                 <GraduationCapIcon />
                 {parsed.level}
-                <Button variant="ghost" size="icon-xs" className="size-4 rounded-full" aria-label="Abaikan jenjang" onClick={() => setDropLevel(true)}>
+                <Button variant="ghost" size="icon-xs" className="relative size-4 rounded-full after:absolute after:-inset-2" aria-label="Abaikan jenjang" onClick={() => setDropLevel(true)}>
                   <XIcon />
                 </Button>
               </Badge>
