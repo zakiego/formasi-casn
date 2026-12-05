@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { ArrowRightIcon, BookmarkIcon, Building2Icon, GraduationCapIcon, LayersIcon, MapIcon, SearchIcon } from "lucide-react"
+import { ArrowRightIcon, BanknoteIcon, BookmarkIcon, Building2Icon, GraduationCapIcon, LayersIcon, MapIcon, SearchIcon } from "lucide-react"
 
 import { IndonesiaMap } from "@/components/indonesia-map"
 import { BarRow } from "@/components/shell"
@@ -8,8 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
 import { go, href } from "@/lib/router"
 import { useMajor, useSaved } from "@/lib/store"
-import { formatNumber, majorLabel, provinceName, provincePath, regencyPath, seatsBy, titleCase, type Dataset } from "@/lib/formasi"
-import { sum, useScopedRows } from "./common"
+import { formatNumber, formatPay, majorLabel, provinceName, provincePath, regencyPath, seatsBy, titleCase, type Dataset } from "@/lib/formasi"
+import { payRange, sum, useScopedRows } from "./common"
 
 export function Home({ data }: { data: Dataset }) {
   const [major] = useMajor()
@@ -25,12 +25,14 @@ export function Home({ data }: { data: Dataset }) {
   const agencies = useMemo(() => new Set(rows.map((r) => r.agency)).size, [rows])
   const regencies = useMemo(() => new Set(rows.map((r) => r.regency).filter(Boolean)).size, [rows])
   const titles = useMemo(() => new Set(rows.map((r) => r.title)).size, [rows])
+  const topPay = useMemo(() => payRange(rows)[1], [rows])
 
   const features = [
     { path: "/peta", icon: MapIcon, title: "Peta", stat: `${formatNumber(regencies)} kab/kota` },
     { path: "/jurusan", icon: GraduationCapIcon, title: "Cek jurusan", stat: `${formatNumber(data.majors.length)} jurusan` },
     { path: "/cari", icon: SearchIcon, title: "Cari", stat: `${formatNumber(titles)} jabatan` },
     { path: "/instansi", icon: Building2Icon, title: "Instansi", stat: `${agencies} instansi` },
+    { path: "/gaji", icon: BanknoteIcon, title: "Gaji", stat: `sampai ${formatPay(null, topPay)}` },
     { path: "/geser", icon: LayersIcon, title: "Geser", stat: `${formatNumber(rows.length)} kartu` },
     { path: "/incaran", icon: BookmarkIcon, title: "Incaran", stat: `${saved.length} disimpan` },
   ]
@@ -71,7 +73,7 @@ export function Home({ data }: { data: Dataset }) {
         <IndonesiaMap data={data} values={byProv} onSelect={(id) => go(provincePath(data, id))} className="-mx-4 sm:mx-0" />
       </section>
 
-      <section aria-label="Fitur" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+      <section aria-label="Fitur" className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-7">
         {features.map((f) => (
           <Item key={f.path} variant="outline" className="group flex-col items-start gap-3 bg-card p-4 hover:border-primary/40 active:bg-accent" render={<a href={href(f.path)} />}>
             <f.icon className="size-5 text-muted-foreground group-hover:text-primary" aria-hidden />
