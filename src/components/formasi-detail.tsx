@@ -3,7 +3,9 @@ import {
   ArrowUpRightIcon,
   BanknoteIcon,
   BookmarkIcon,
+  BriefcaseIcon,
   CalendarIcon,
+  FileTextIcon,
   GraduationCapIcon,
   LinkIcon,
   MapPinIcon,
@@ -19,8 +21,10 @@ import { Separator } from "@/components/ui/separator"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { toast } from "@/components/ui/toast"
 import { setParam } from "@/lib/router"
+import { cn } from "@/lib/utils"
 import { useMajor, useSaved } from "@/lib/store"
 import {
+  EXTRA_DOCS,
   formatAge,
   formatNumber,
   formatPay,
@@ -158,13 +162,74 @@ function Similar({ data, row }: { data: Dataset; row: Formasi }) {
   )
 }
 
+function Jobdesc({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  const long = text.length > 220
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <BriefcaseIcon className="size-3.5" aria-hidden />
+        Uraian tugas
+      </h3>
+      <p className={cn("text-sm leading-relaxed break-words", long && !open && "line-clamp-4")}>{text}</p>
+      {long && (
+        <Button variant="link" size="sm" className="self-start px-0" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? "Ringkas" : "Baca selengkapnya"}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/** The documents to upload: the extra ones a person might not have first, optional ones last. */
+function Documents({ data, row }: { data: Dataset; row: Formasi }) {
+  const [open, setOpen] = useState(false)
+  const docs = row.requirements
+    .map((i) => data.requirements[i])
+    .filter(Boolean)
+    .sort((a, b) => Number(b.mandatory) - Number(a.mandatory) || Number(!!b.tag) - Number(!!a.tag))
+  if (!docs.length) return null
+  const long = docs.some((d) => d.text.length > 140)
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <FileTextIcon className="size-3.5" aria-hidden />
+        Dokumen yang diunggah ({docs.length})
+      </h3>
+      <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm leading-relaxed marker:text-muted-foreground">
+        {docs.map((d) => (
+          <li key={`${d.text}-${d.mandatory}`} className="break-words">
+            <span className={cn(long && !open && "line-clamp-2")}>
+              {d.text}
+              {!d.mandatory && <span className="text-muted-foreground"> (opsional)</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {long && (
+        <Button variant="link" size="sm" className="self-start px-0" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {open ? "Ringkas" : "Baca lengkap"}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 function Body({ data, row }: { data: Dataset; row: Formasi }) {
+  const extra = EXTRA_DOCS.filter((d) => d.value !== "str" && row.extraDocs.includes(d.value))
+  const openToDisabled = row.openToDisabled && row.type !== "PENYANDANG DISABILITAS"
   return (
     <div className="flex flex-col gap-5 px-4 pt-4 pb-4">
-      {(row.type !== "UMUM" || row.needsStr) && (
+      {(row.type !== "UMUM" || row.needsStr || openToDisabled || extra.length > 0) && (
         <div className="flex flex-wrap gap-1.5">
           {row.type !== "UMUM" && <Badge>{titleCase(row.type)}</Badge>}
+          {openToDisabled && <Badge variant="secondary">Terbuka untuk disabilitas</Badge>}
           {row.needsStr && <Badge variant="outline">Wajib STR</Badge>}
+          {extra.map((d) => (
+            <Badge key={d.value} variant="outline">
+              Wajib {d.label}
+            </Badge>
+          ))}
         </div>
       )}
       <Facts data={data} row={row} />
@@ -174,8 +239,20 @@ function Body({ data, row }: { data: Dataset; row: Formasi }) {
           Semua formasi di {row.regency}
         </Button>
       )}
+      {row.jobdesc != null && (
+        <>
+          <Separator />
+          <Jobdesc text={data.jobdescs[row.jobdesc]} />
+        </>
+      )}
       <Separator />
       <Majors data={data} row={row} />
+      {row.requirements.length > 0 && (
+        <>
+          <Separator />
+          <Documents data={data} row={row} />
+        </>
+      )}
       <Separator />
       <Similar data={data} row={row} />
       <p className="text-xs leading-relaxed break-words text-muted-foreground">{row.location}</p>
