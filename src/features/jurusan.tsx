@@ -98,7 +98,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
                 placeholder="berapa"
                 onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 2))}
                 className="rounded-md bg-transparent px-0.5 text-center underline decoration-2 underline-offset-[0.18em] outline-none placeholder:text-current placeholder:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground"
-                style={{ width: age ? `${age.length * 0.6 + 0.3}em` : "3.3em", textDecorationStyle: age ? "solid" : "dashed" }}
+                style={{ width: age ? `${age.length}ch` : "3.3em", textDecorationStyle: age ? "solid" : "dashed" }}
               />
             ,
           </span>{" "}
