@@ -23,6 +23,7 @@ import {
 import {
   agencyListMeta,
   agencyMeta,
+  bareTitle,
   educationMeta,
   formasiTitle,
   gajiMeta,
@@ -38,6 +39,7 @@ import {
   regencyMeta,
   savedMeta,
   searchMeta,
+  shareImageUrl,
   swipeMeta,
   type PageMeta,
   type Totals,
@@ -54,7 +56,7 @@ function totals(rows: Formasi[]): Totals {
   return { seats, formasi: rows.length, agencies: agencies.size }
 }
 
-function metaFor(data: Dataset, route: Route, major: number | null): PageMeta {
+export function metaFor(data: Dataset, route: Route, major: number | null): PageMeta {
   const [first, a, b] = route.segments
   switch (first) {
     case "peta": {
@@ -136,6 +138,10 @@ export function usePageMeta(data: Dataset | null, route: Route, major: number | 
     setMeta('meta[property="og:url"]', "content", ORIGIN + meta.path)
     setMeta('meta[name="twitter:title"]', "content", title)
     setMeta('meta[name="twitter:description"]', "content", meta.description)
+    const image = shareImageUrl(meta.path, route.query)
+    setMeta('meta[property="og:image"]', "content", image)
+    setMeta('meta[property="og:image:alt"]', "content", bareTitle(meta.title))
+    setMeta('meta[name="twitter:image"]', "content", image)
     setMeta('meta[name="robots"]', "content", meta.noindex ? "noindex" : "index, follow")
-  }, [meta, detail, data])
+  }, [meta, detail, data, route.query])
 }

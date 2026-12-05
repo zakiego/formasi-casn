@@ -10,14 +10,19 @@ src/
   features/            one file per feature: home, map (province, kab/kota), jurusan, search, instansi, swipe, saved
   components/          app shell (nav, ⌘K jump palette, Jurusanku), formasi detail, Indonesia map, rows, major picker
   components/ui/       shadcn components on the ui-sdk base (components.json style ui-sdk-nova)
-  lib/formasi.ts       data loader, types, formatting, province centroids, agency names and logos
+  lib/formasi.ts       data loader, types, formatting
+  lib/geo.ts           province centroids and the dot map geometry (no imports, the prerender loads it)
+  lib/agencies.ts      agency short names and logos (no imports)
   lib/router.ts        path router (/peta/kalimantan-selatan?f=123), query params, link interception, old #/ links
   lib/meta.ts          page titles, descriptions and slugs, shared by the app and scripts/prerender.ts
   lib/page-meta.ts     sets <title>, description, canonical and share tags as the route changes
+  lib/share.ts         title, description and share card for any page and query, used by the prerender and the share server
   lib/store.ts         Jurusanku, the only-mine switch and the saved list, kept in localStorage
 public/formasi.json    the dataset, built by scripts/fetch-data.sh
 public/logos/          agency logos from sscasn.bkn.go.id
-scripts/               the data build, the style check and the T3 worktree scripts
+scripts/               the data build, the prerender, the share card drawing (og.ts), the style check and the T3 worktree scripts
+worker/index.ts        the Worker in front of the assets; fills in the head for links with a query from the share server
+server/index.ts        the share server at casn-og.zakiego.com, self-hosted on the Mac mini (Dockerfile, compose.yaml)
 docs/style/            the shared writing, code, ui and git rules
 ```
 
@@ -28,7 +33,8 @@ docs/style/            the shared writing, code, ui and git rules
 - Light only, on the Kertas palette (warm paper, deep teal accent). Colors come from the `:root` tokens in `src/index.css`. The font is Inter Variable.
 - Every feature respects Jurusanku through `useScopedRows`. A new list of formations goes through it too.
 - Filters that change what a page shows live in the URL (`setParam`), so a link can be shared.
-- Pages have path URLs with slugs (`/peta/<province>/<kab-kota>`, `/instansi/<agency>`). `pnpm build` runs `scripts/prerender.ts`, which writes one HTML file per page with its own title, description, canonical and a hidden summary with links, plus `sitemap.xml`. A new kind of page needs a meta function in `src/lib/meta.ts` and a line in the prerender script.
+- Pages have path URLs with slugs (`/peta/<province>/<kab-kota>`, `/instansi/<agency>`). `pnpm build` runs `scripts/prerender.ts`, which writes one HTML file per page with its own title, description, canonical and a hidden summary with links, plus `sitemap.xml`, and one 1200x630 share image per page in `dist/client/og/`. A new kind of page needs a meta function in `src/lib/meta.ts`, a card in `src/lib/share.ts` and a line in the prerender script.
+- Links whose query changes the page (`?f=`, `?q=`, `?jurusan=`, `?t=`) and the major pages under `/pendidikan` can't be prerendered. The Worker asks the share server for their head, and the share server draws their card on request. Drawing takes about 100 ms of CPU, past the Workers Free limit, so it runs on the Mac mini. A query param that changes what a page shows goes in `SHARE_PARAMS` in `src/lib/meta.ts`. If the share server is down, pages still load with the path's own head.
 - Province comes from parsing the location text in `scripts/build-data.py`. Rows it can't place are "Ditentukan instansi", and units that span several provinces are "Regional <area>". Never guess a province.
 - The site works at 320px wide with no sideways scroll.
 - Code is in English. Visible copy is Indonesian.
@@ -40,13 +46,14 @@ pnpm install
 pnpm dev                          # dev server at http://localhost:5173
 pnpm typecheck                    # tsc on the app config
 pnpm test                         # vitest, including the ui-sdk agent test
-pnpm build                        # static output in dist/, plus the prerendered pages and sitemap
+pnpm build                        # Worker in dist/formasi_casn_2026/, assets in dist/client/ with the prerendered pages, share images and sitemap
+pnpm share:dev                    # the share server at http://127.0.0.1:3000 (PORT to change), reading the live formasi.json
 bash scripts/fetch-data.sh        # refresh public/formasi.json from the SSCASN API
 bash scripts/check-style.sh       # writing rules (pnpm check:style)
 bash scripts/check-style.test.sh  # the style check's self-test
 ```
 
-Pushing to `main` deploys through Cloudflare Workers Builds (`pnpm build`, then `wrangler deploy`).
+Pushing to `main` deploys through Cloudflare Workers Builds (`pnpm build`, then `wrangler deploy`). The share server deploys separately on the Mac mini with the zaki-selfhost skill (`scripts/deploy.sh casn-og`, port 4818).
 
 In dev, add `?data=worst`, `?data=empty` or `?data=one` before the hash to load the worst-case fixtures. They never ship to production.
 

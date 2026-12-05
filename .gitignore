@@ -32,3 +32,4 @@ dist-ssr
 
 # local data downloads
 *.raw.json
+dist-server

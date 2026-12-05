@@ -1,16 +1,21 @@
 // Writes one HTML file per page into dist/ with its own title, description,
-// canonical and share tags, plus a hidden summary and links for crawlers.
-// Runs after `vite build` (Node strips the types).
+// canonical and share tags, plus a hidden summary and links for crawlers, and
+// one share image per page into dist/og/. Runs after `vite build`, through tsx.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
+import { decodeDataset, LEVEL_ORDER, levelLabel, levelPath } from "../src/lib/formasi.ts"
 import {
   agencyListMeta,
   agencyMeta,
+  bareTitle,
+  educationMeta,
+  levelMeta,
   gajiMeta,
   homeMeta,
   jurusanMeta,
   mapMeta,
+  ogImagePath,
   onboardingMeta,
   ORIGIN,
   provinceMeta,
@@ -23,8 +28,11 @@ import {
   type PageMeta,
   type Totals,
 } from "../src/lib/meta.ts"
+import { parse } from "../src/lib/router.ts"
+import { shareFor } from "../src/lib/share.ts"
+import { renderOg } from "./og.ts"
 
-const dist = join(import.meta.dirname, "..", "dist")
+const dist = join(import.meta.dirname, "..", "dist", "client")
 const template = readFileSync(join(dist, "index.html"), "utf8")
 const raw = JSON.parse(readFileSync(join(dist, "formasi.json"), "utf8"))
 
@@ -36,6 +44,7 @@ const rows: Row[] = raw.rows.map((r: unknown[]) => ({
   regency: r[5] as string,
   seats: r[7] as number,
 }))
+const data = decodeDataset(raw)
 const provinceName = (id: string): string => raw.provinces[id] ?? "Ditentukan instansi"
 const PROVINCE_LEVEL = "tingkat-provinsi"
 
@@ -59,9 +68,12 @@ function render(meta: PageMeta, links: Link[]) {
     .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${url}$2`)
     .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(meta.title)}$2`)
     .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${esc(meta.description)}$2`)
+    .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${ORIGIN}${ogImagePath(meta.path)}$2`)
+    .replace(/(<meta property="og:image:alt" content=")[^"]*(")/, `$1${esc(bareTitle(meta.title))}$2`)
+    .replace(/(<meta name="twitter:image" content=")[^"]*(")/, `$1${ORIGIN}${ogImagePath(meta.path)}$2`)
   if (meta.noindex) html = html.replace("</head>", `  <meta name="robots" content="noindex" />\n  </head>`)
   const list = links.map((l) => `<li><a href="${esc(l.href)}">${esc(l.label)}</a></li>`).join("")
-  const summary = `<div class="sr-only"><h1>${esc(meta.title.replace(/ · Formasi CASN 2026$/, ""))}</h1><p>${esc(meta.description)}</p>${list ? `<ul>${list}</ul>` : ""}</div>`
+  const summary = `<div class="sr-only"><h1>${esc(bareTitle(meta.title))}</h1><p>${esc(meta.description)}</p>${list ? `<ul>${list}</ul>` : ""}</div>`
   return html.replace('<div id="root"></div>', `<div id="root">${summary}</div>`)
 }
 
@@ -91,6 +103,12 @@ pages.push({ meta: swipeMeta(), links: nav })
 pages.push({ meta: savedMeta(), links: nav })
 pages.push({ meta: onboardingMeta(), links: nav })
 pages.push({ meta: recommendationMeta(), links: nav })
+
+// Education levels. The ~3,000 major pages under them aren't prerendered; the share server covers their head.
+const levels = LEVEL_ORDER.filter((l) => data.majorLevels.includes(l))
+const levelRows = (level: string) => data.rows.filter((r) => r.majors.some((m) => data.majorLevels[m] === level))
+pages.push({ meta: educationMeta(totals(rows)), links: levels.map((l) => ({ href: levelPath(l), label: `Formasi CPNS 2026 lulusan ${levelLabel(l)}` })) })
+for (const level of levels) pages.push({ meta: levelMeta(levelLabel(level), levelPath(level), totals(levelRows(level))), links: [{ href: "/pendidikan", label: "Semua jenjang" }] })
 
 for (const id of ranked) {
   const list = byProvince.get(id)!
@@ -126,6 +144,9 @@ for (const { meta, links } of pages) {
   const file = meta.path === "/" ? join(dist, "index.html") : join(dist, `${meta.path.slice(1)}.html`)
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, render(meta, links))
+  const image = join(dist, ogImagePath(meta.path).slice(1))
+  mkdirSync(dirname(image), { recursive: true })
+  writeFileSync(image, await renderOg(shareFor(data, parse(meta.path)).card))
 }
 
 const today = new Date().toISOString().slice(0, 10)

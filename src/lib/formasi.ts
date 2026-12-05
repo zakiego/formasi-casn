@@ -2,6 +2,9 @@ import { useEffect, useState } from "react"
 
 import { slugify } from "./meta"
 
+export { agencyLogo, agencyShort } from "./agencies"
+export { CENTROIDS } from "./geo"
+
 export type Formasi = {
   key: number
   id: string
@@ -50,7 +53,29 @@ type RawRow = [
   string,
 ]
 
-type RawDataset = Omit<Dataset, "rows" | "totalSeats"> & { rows: RawRow[] }
+export type RawDataset = Omit<Dataset, "rows" | "totalSeats"> & { rows: RawRow[] }
+
+/** Turns formasi.json into named rows, the same way in the app, the prerender and the share server. */
+export function decodeDataset(raw: RawDataset): Dataset {
+  const rows = raw.rows.map<Formasi>((r, key) => ({
+    key,
+    agency: raw.agencies[r[0]],
+    title: raw.titles[r[1]],
+    majors: r[2],
+    location: r[3],
+    province: r[4],
+    regency: r[5],
+    type: raw.types[r[6]],
+    seats: r[7],
+    ageMin: r[8],
+    ageMax: r[9],
+    payMin: r[10],
+    payMax: r[11],
+    needsStr: r[12] === 1,
+    id: r[13],
+  }))
+  return { ...raw, rows, totalSeats: rows.reduce((sum, r) => sum + r.seats, 0) }
+}
 
 let cache: Promise<Dataset> | null = null
 
@@ -61,23 +86,7 @@ function load(): Promise<Dataset> {
       return res.json() as Promise<RawDataset>
     })
     .then((raw) => {
-      const rows = raw.rows.map<Formasi>((r, key) => ({
-        key,
-        agency: raw.agencies[r[0]],
-        title: raw.titles[r[1]],
-        majors: r[2],
-        location: r[3],
-        province: r[4],
-        regency: r[5],
-        type: raw.types[r[6]],
-        seats: r[7],
-        ageMin: r[8],
-        ageMax: r[9],
-        payMin: r[10],
-        payMax: r[11],
-        needsStr: r[12] === 1,
-        id: r[13],
-      }))
+      const rows = decodeDataset(raw).rows
       const shaped = import.meta.env.DEV ? applyFixture(raw, rows) : rows
       return {
         ...raw,
@@ -328,82 +337,11 @@ export function inIsland(row: Formasi, islandId: string) {
   return !!isl && (isl.test(row.province) || row.province === isl.regional)
 }
 
-/** Approximate province centroids as [lon, lat]. */
-export const CENTROIDS: Record<string, [number, number]> = {
-  "11": [96.7, 4.4], "12": [99.0, 2.2], "13": [100.5, -0.8], "14": [101.7, 0.3], "15": [103.0, -1.6],
-  "16": [104.2, -3.3], "17": [102.3, -3.8], "18": [105.0, -5.0], "19": [106.4, -2.3], "21": [104.6, 1.1],
-  "31": [106.8, -6.2], "32": [107.6, -6.9], "33": [110.2, -7.1], "34": [110.4, -7.8], "35": [112.5, -7.5],
-  "36": [106.1, -6.4], "51": [115.2, -8.4], "52": [117.4, -8.6], "53": [121.1, -9.5], "61": [110.5, -0.1],
-  "62": [113.4, -1.6], "63": [115.3, -2.9], "64": [116.4, 0.5], "65": [116.6, 3.0], "71": [124.8, 1.2],
-  "72": [121.4, -1.4], "73": [120.0, -4.0], "74": [122.3, -4.1], "75": [122.5, 0.6], "76": [119.3, -2.6],
-  "81": [129.5, -3.4], "82": [127.8, 0.8], "91": [133.2, -1.3], "92": [131.5, -1.0], "93": [139.5, -7.5],
-  "94": [140.0, -2.8], "95": [136.5, -3.6], "96": [139.0, -4.1],
-}
-
-const AGENCY_SHORT: Record<string, string> = {
-  "Kementerian Kesehatan": "Kemenkes",
-  "Kementerian Kehutanan": "Kemenhut",
-  "Kementerian Agama": "Kemenag",
-  "Kementerian Pendidikan Dasar dan Menengah": "Kemendikdasmen",
-  "Kementerian Pertanian": "Kementan",
-  "Kepolisian Negara": "Polri",
-  "Kementerian Imigrasi dan Pemasyarakatan": "Imipas",
-  "Kementerian Keuangan": "Kemenkeu",
-  "Kementerian Kelautan dan Perikanan": "KKP",
-  "Kementerian Hukum": "Kemenkum",
-  "Kementerian Hak Asasi Manusia": "KemenHAM",
-  "Kementerian Koperasi": "Kemenkop",
-  "Kementerian Luar Negeri": "Kemlu",
-  "Kementerian Kependudukan Dan Pembangunan Keluarga/Badan Kependudukan Dan Keluarga Berencana Nasional": "Kemendukbangga/BKKBN",
-  "Badan Pengawasan Keuangan dan Pembangunan": "BPKP",
-  "Badan Pemeriksa Keuangan": "BPK",
-  "Badan Pusat Statistik": "BPS",
-  "Badan Siber dan Sandi Negara": "BSSN",
-  "Badan Intelijen Negara": "BIN",
-  "Badan Gizi Nasional": "BGN",
-  "Kejaksaan Republik Indonesia": "Kejaksaan",
-  "Mahkamah Agung RI": "Mahkamah Agung",
-}
-
-export function agencyShort(name: string) {
-  return AGENCY_SHORT[name] ?? name
-}
-
 /** A stable hue per string, for agency color coding. */
 export function hueOf(s: string) {
   let h = 0
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
   return h % 360
-}
-
-const AGENCY_LOGO: Record<string, string> = {
-  "Badan Gizi Nasional": "logo_badan_gizi_nasional_bgn.webp",
-  "Badan Intelijen Negara": "logo_badan_intelijen_negara_bin.webp",
-  "Badan Pemeriksa Keuangan": "logo_badan_pemeriksa_keuangan_bpk.webp",
-  "Badan Pengawasan Keuangan dan Pembangunan": "logo_badan_pengawasan_keuangan_dan_pembangunan_bpkp.webp",
-  "Badan Pusat Statistik": "logo_badan_pusat_statistik_bps.webp",
-  "Badan Siber dan Sandi Negara": "logo_badan_siber_dan_sandi_negara_bssn.webp",
-  "Kejaksaan Republik Indonesia": "logo_kejaksaan_agung_kejagung.webp",
-  "Kementerian Agama": "logo_kementerian_agama_kemenag.webp",
-  "Kementerian Hak Asasi Manusia": "logo_kementerian_hak_asasi_manusia_kemenham.webp",
-  "Kementerian Hukum": "logo_kementerian_hukum_kemenkum.webp",
-  "Kementerian Imigrasi dan Pemasyarakatan": "logo_kementerian_imigrasi_dan_pemasyarakatan_kemenimipas.webp",
-  "Kementerian Kehutanan": "logo_kementerian_kehutanan_kemenhut.webp",
-  "Kementerian Kelautan dan Perikanan": "logo_kementerian_kelautan_dan_perikanan_kkp.webp",
-  "Kementerian Kependudukan Dan Pembangunan Keluarga/Badan Kependudukan Dan Keluarga Berencana Nasional": "logo_kementerian_kependudukan_dan_pembangunan_keluarga_kemendukbangga.webp",
-  "Kementerian Kesehatan": "logo_kementerian_kesehatan_kemenkes.webp",
-  "Kementerian Keuangan": "logo_kementerian_keuangan_kemenkeu.webp",
-  "Kementerian Koperasi": "logo_kementerian_koperasi_kemenkop.webp",
-  "Kementerian Luar Negeri": "logo_kementerian_luar_negeri_kemlu.webp",
-  "Kementerian Pendidikan Dasar dan Menengah": "logo_kementerian_pendidikan_dasar_dan_menengah_kemendikdasmen.webp",
-  "Kementerian Pertanian": "logo_kementerian_pertanian_kementan.webp",
-  "Kepolisian Negara": "logo_kepolisian_negara_republik_indonesia_polri.webp",
-  "Mahkamah Agung RI": "logo_mahkamah_agung_ma.webp"
-}
-
-export function agencyLogo(name: string) {
-  const file = AGENCY_LOGO[name]
-  return file ? `/logos/${file}` : null
 }
 
 export const PROVINCE_LEVEL_SLUG = "tingkat-provinsi"
