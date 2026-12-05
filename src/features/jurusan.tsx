@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Input as InputPrimitive } from "@ui-sdk/react/input"
 import { SearchXIcon } from "lucide-react"
 
+import { clearDocFilter, DocFilter } from "@/components/doc-filter"
 import { openFormasi, useIsDesktop } from "@/components/formasi-detail"
 import { MajorMenu } from "@/components/major-picker"
 import { FormasiList } from "@/components/shell"
@@ -20,6 +21,7 @@ import {
   majorFromParam,
   majorParam,
   jurusanScope,
+  matchesDocs,
   matchesMajor,
   matchesScope,
   provinceName,
@@ -115,9 +117,11 @@ export function JurusanFeature({ data }: { data: Dataset }) {
   const setSpecial = (v: string[]) => setParam("khusus", v.join(",") || null)
   const setSort = (v: "seats" | "pay") => setParam("urut", v === "pay" ? "gaji" : null)
 
-  const rows = useMemo(() => {
+  // `base` ignores the document filter, so the Syarat button can count what it would hide.
+  const { base, rows } = useMemo(() => {
     const scope = jurusanScope(query)
-    return data.rows.filter((r) => matchesMajor(r, major) && matchesScope(r, scope))
+    const base = data.rows.filter((r) => matchesMajor(r, major) && matchesScope(r, { ...scope, skip: [], disabled: false }))
+    return { base, rows: base.filter((r) => matchesDocs(r, scope)) }
   }, [data, major, query])
   const spread = useMemo(() => [...seatsBy(rows, (r) => r.province).entries()].sort((a, b) => b[1] - a[1]).slice(0, 10), [rows])
   const list = useMemo(
@@ -191,8 +195,8 @@ export function JurusanFeature({ data }: { data: Dataset }) {
             <EmptyTitle>Belum ada yang cocok</EmptyTitle>
           </EmptyHeader>
           <EmptyContent>
-            <Button variant="outline" onClick={() => { setIsland(null); setAge("") }}>
-              Hapus usia dan wilayah
+            <Button variant="outline" onClick={() => { setIsland(null); setAge(""); clearDocFilter() }}>
+              Hapus usia, wilayah dan syarat
             </Button>
           </EmptyContent>
         </Empty>
@@ -213,12 +217,15 @@ export function JurusanFeature({ data }: { data: Dataset }) {
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm text-muted-foreground tabular-nums">{formatNumber(list.length)} formasi</span>
-            <ToggleGroup value={[sort]} onValueChange={(v) => (v as string[])[0] && setSort((v as string[])[0] as "seats" | "pay")} variant="outline" size="sm" aria-label="Urutkan">
-              <ToggleGroupItem value="seats">Kursi</ToggleGroupItem>
-              <ToggleGroupItem value="pay">Gaji</ToggleGroupItem>
-            </ToggleGroup>
+            <div className="flex items-center gap-2">
+              <DocFilter base={base} />
+              <ToggleGroup value={[sort]} onValueChange={(v) => (v as string[])[0] && setSort((v as string[])[0] as "seats" | "pay")} variant="outline" size="sm" aria-label="Urutkan">
+                <ToggleGroupItem value="seats">Kursi</ToggleGroupItem>
+                <ToggleGroupItem value="pay">Gaji</ToggleGroupItem>
+              </ToggleGroup>
+            </div>
           </div>
-          <FormasiList key={`${major}-${sort}-${island}`} data={data} rows={list} onOpen={openFormasi} />
+          <FormasiList key={`${major}-${sort}-${island}-${rows.length}`} data={data} rows={list} onOpen={openFormasi} />
         </section>
       )}
     </div>
