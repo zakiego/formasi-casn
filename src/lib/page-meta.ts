@@ -23,6 +23,7 @@ import {
 import {
   agencyListMeta,
   agencyMeta,
+  bareTitle,
   educationMeta,
   formasiTitle,
   gajiMeta,
@@ -33,6 +34,7 @@ import {
   mapMeta,
   onboardingMeta,
   recommendationMeta,
+  ogImagePath,
   ORIGIN,
   provinceMeta,
   regencyMeta,
@@ -136,6 +138,9 @@ export function usePageMeta(data: Dataset | null, route: Route, major: number | 
     setMeta('meta[property="og:url"]', "content", ORIGIN + meta.path)
     setMeta('meta[name="twitter:title"]', "content", title)
     setMeta('meta[name="twitter:description"]', "content", meta.description)
+    setMeta('meta[property="og:image"]', "content", ORIGIN + ogImagePath(meta.path))
+    setMeta('meta[property="og:image:alt"]', "content", bareTitle(meta.title))
+    setMeta('meta[name="twitter:image"]', "content", ORIGIN + ogImagePath(meta.path))
     setMeta('meta[name="robots"]', "content", meta.noindex ? "noindex" : "index, follow")
   }, [meta, detail, data])
 }

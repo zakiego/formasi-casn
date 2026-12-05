@@ -23,6 +23,14 @@ export function slugify(s: string) {
 
 const withSite = (title: string) => `${title} · ${SITE}`
 
+/** The share image scripts/prerender.ts draws for a page path. */
+export function ogImagePath(path: string) {
+  return `/og${path === "/" ? "/index" : path}.png`
+}
+
+/** The title without the site name, for image alt text and the page summary. */
+export const bareTitle = (title: string) => title.replace(` · ${SITE}`, "")
+
 export function homeMeta(t: Totals): PageMeta {
   return {
     path: "/",
