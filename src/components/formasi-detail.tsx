@@ -49,7 +49,7 @@ export function useIsDesktop() {
 
 export const openFormasi = (row: Formasi) => setParam("f", String(row.key))
 
-const SSCASN_URL = "https://daftar-sscasn.bkn.go.id/login"
+const SSCASN_URL = "https://sscasn.bkn.go.id/daftar-formasi"
 
 const placeLink = "underline decoration-current/30 underline-offset-2 transition-colors hover:decoration-current focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
 
@@ -217,7 +217,7 @@ function Actions({ row }: { row: Formasi }) {
         Salin link
       </Button>
       <Button variant="secondary" className="col-span-2" render={<a href={SSCASN_URL} target="_blank" rel="noreferrer" />}>
-        Daftar di SSCASN
+        Lihat di situs resmi SSCASN
         <ArrowUpRightIcon data-icon="inline-end" />
       </Button>
     </div>
