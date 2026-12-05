@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/zakiego/formasi-casn/security/advisories/new
+    about: Report it privately, not in a public issue.
+  - name: Formasi CASN
+    url: https://formasi-casn-2026.zakiego.workers.dev
+    about: The live site.

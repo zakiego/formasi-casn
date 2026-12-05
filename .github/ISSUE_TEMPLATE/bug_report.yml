@@ -1,0 +1,52 @@
+name: Bug report
+description: A page or feature on Formasi CASN doesn't work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Don't open an issue. See SECURITY.md for how to report it privately.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The page URL and the smallest set of steps that shows the problem.
+      placeholder: |
+        1. Open https://formasi-casn-2026.zakiego.workers.dev/#/peta/63
+        2. Tap Kota Banjarmasin
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Browser and device
+      description: For example "Safari 26 on iPhone" or "Chrome 140 on Windows"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Map (province, kab/kota)
+        - Jurusan check
+        - Search
+        - Instansi treemap
+        - Swipe deck or saved list
+        - Formation data
+        - Layout on mobile
+        - Other
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Errors from the browser console, if any
+      render: text
