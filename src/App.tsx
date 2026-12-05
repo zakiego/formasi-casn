@@ -6,6 +6,7 @@ import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/em
 import { Skeleton } from "@/components/ui/skeleton"
 import { Toaster } from "@/components/ui/toast"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { GajiFeature } from "@/features/gaji"
 import { Home } from "@/features/home"
 import { InstansiFeature } from "@/features/instansi"
 import { JurusanFeature } from "@/features/jurusan"
@@ -32,6 +33,8 @@ function Screen({ data, route }: { data: Dataset; route: Route }) {
       return <SearchFeature data={data} initial={route.query.get("q") ?? ""} />
     case "instansi":
       return <InstansiFeature data={data} agency={route.segments[1] ? agencyFromSlug(data, route.segments[1]) : null} title={route.query.get("t")} />
+    case "gaji":
+      return <GajiFeature data={data} />
     case "geser":
       return <SwipeFeature data={data} />
     case "incaran":

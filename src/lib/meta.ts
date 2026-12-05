@@ -123,6 +123,12 @@ export function searchMeta(q?: string, count?: number): PageMeta {
   }
 }
 
+export const gajiMeta = (): PageMeta => ({
+  path: "/gaji",
+  title: withSite("Gaji Formasi CPNS 2026 dari Tertinggi"),
+  description: "Urutkan formasi CASN 2026 menurut gaji maksimal, gaji awal atau jumlah kursi. Lihat jabatan dan instansi dengan penghasilan tertinggi.",
+})
+
 export const swipeMeta = (): PageMeta => ({
   path: "/geser",
   title: withSite("Geser Formasi CPNS 2026"),

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import {
+  BanknoteIcon,
   BookmarkIcon,
   BriefcaseIcon,
   Building2Icon,
@@ -28,6 +29,7 @@ export const NAV = [
   { path: "/jurusan", label: "Jurusan", icon: GraduationCapIcon, mobile: true },
   { path: "/cari", label: "Cari", icon: SearchIcon, mobile: true },
   { path: "/instansi", label: "Instansi", icon: Building2Icon, mobile: false },
+  { path: "/gaji", label: "Gaji", icon: BanknoteIcon, mobile: false },
   { path: "/geser", label: "Geser", icon: LayersIcon, mobile: true },
   { path: "/incaran", label: "Incaran", icon: BookmarkIcon, mobile: true },
 ] as const
