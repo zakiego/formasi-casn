@@ -82,7 +82,7 @@ export function SavedFeature({ data }: { data: Dataset }) {
               />
               <AgencyLogo agency={r.agency} size="md" />
               <ButtonPrimitive onClick={() => openFormasi(r)} className="flex min-w-0 flex-1 flex-col items-start gap-0.5 rounded-md px-1 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:bg-accent">
-                <span className="w-full truncate text-sm font-medium">{titleCase(r.title)}</span>
+                <span className="line-clamp-2 w-full text-sm leading-snug font-medium break-words">{titleCase(r.title)}</span>
                 <span className="w-full truncate text-xs text-muted-foreground">
                   {agencyShort(r.agency)} · {placeLabel(data, r)}
                 </span>

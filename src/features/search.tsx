@@ -10,6 +10,7 @@ import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "@/comp
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 import { Kbd } from "@/components/ui/kbd"
 import { setParam, useRoute } from "@/lib/router"
+import { useMajor, useOnlyMine } from "@/lib/store"
 import { docScope, formatNumber, matchesDocs, normalize, provinceName, type Dataset, type Formasi } from "@/lib/formasi"
 import { MineSwitch, sum, useScopedRows } from "./common"
 
@@ -84,6 +85,9 @@ function parse(q: string, places: [string, Place][], dropPlace: boolean, dropLev
 
 export function SearchFeature({ data, initial }: { data: Dataset; initial: string }) {
   const scoped = useScopedRows(data)
+  const [major] = useMajor()
+  const [onlyMine, setOnlyMine] = useOnlyMine()
+  const narrowed = major != null && onlyMine
   const { query } = useRoute()
   const desktop = useIsDesktop()
   const [q, setQ] = useState(initial)
@@ -205,7 +209,7 @@ export function SearchFeature({ data, initial }: { data: Dataset; initial: strin
               <Badge variant="secondary" className="gap-1 pr-0.5">
                 <MapPinIcon />
                 {parsed.place.label}
-                <Button variant="ghost" size="icon-xs" className="size-4 rounded-full" aria-label="Abaikan lokasi" onClick={() => setDropPlace(true)}>
+                <Button variant="ghost" size="icon-xs" className="relative size-4 rounded-full after:absolute after:-inset-2" aria-label="Abaikan lokasi" onClick={() => setDropPlace(true)}>
                   <XIcon />
                 </Button>
               </Badge>
@@ -214,7 +218,7 @@ export function SearchFeature({ data, initial }: { data: Dataset; initial: strin
               <Badge variant="secondary" className="gap-1 pr-0.5">
                 <GraduationCapIcon />
                 {parsed.level}
-                <Button variant="ghost" size="icon-xs" className="size-4 rounded-full" aria-label="Abaikan jenjang" onClick={() => setDropLevel(true)}>
+                <Button variant="ghost" size="icon-xs" className="relative size-4 rounded-full after:absolute after:-inset-2" aria-label="Abaikan jenjang" onClick={() => setDropLevel(true)}>
                   <XIcon />
                 </Button>
               </Badge>
@@ -254,11 +258,18 @@ export function SearchFeature({ data, initial }: { data: Dataset; initial: strin
                   </EmptyMedia>
                   <EmptyTitle>Tidak ada hasil untuk “{q}”</EmptyTitle>
                 </EmptyHeader>
-                {parsed.place && (
-                  <EmptyContent>
-                    <Button variant="outline" onClick={() => setDropPlace(true)}>
-                      Cari di seluruh Indonesia
-                    </Button>
+                {(parsed.place || narrowed) && (
+                  <EmptyContent className="flex-row flex-wrap justify-center">
+                    {narrowed && (
+                      <Button variant="outline" onClick={() => setOnlyMine(false)}>
+                        Cari di semua jurusan
+                      </Button>
+                    )}
+                    {parsed.place && (
+                      <Button variant="outline" onClick={() => setDropPlace(true)}>
+                        Cari di seluruh Indonesia
+                      </Button>
+                    )}
                   </EmptyContent>
                 )}
               </Empty>
