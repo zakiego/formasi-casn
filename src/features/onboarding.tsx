@@ -19,13 +19,14 @@ import {
 } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { slugify } from "@/lib/meta"
 import { go, href, setParam, useRoute } from "@/lib/router"
 import { useMajor, useProfile, type Profile } from "@/lib/store"
 import {
   formatNumber,
   inIsland,
   ISLANDS,
+  majorFromParam,
+  majorParam,
   majorLabel,
   matchesAge,
   matchesMajor,
@@ -50,25 +51,15 @@ export function profileFromQuery(query: URLSearchParams): Profile {
   }
 }
 
-/** The major from `?jurusan=s-1-hukum`, so a shared link works without the sender's Jurusanku. */
-export function majorFromQuery(
-  data: Dataset,
-  query: URLSearchParams,
-  mine: number | null = null
-): number | null {
-  const slug = query.get("jurusan")
-  if (!slug) return null
-  // A few majors share a slug ("&" and "dan"); prefer the one already in Jurusanku.
-  if (mine != null && slugify(data.majors[mine]) === slug) return mine
-  const i = data.majors.findIndex((m) => slugify(m) === slug)
-  return i === -1 ? null : i
+export function majorFromQuery(data: Dataset, query: URLSearchParams, mine: number | null = null) {
+  return majorFromParam(data, query.get("jurusan"), mine)
 }
 
 const PROFILE_KEYS = ["jurusan", "usia", "wilayah", "khusus"]
 
 function profileQuery(data: Dataset, major: number | null, p: Profile) {
   return {
-    jurusan: major == null ? null : slugify(data.majors[major]),
+    jurusan: major == null ? null : majorParam(data, major),
     usia: p.age || null,
     wilayah: p.islands.join(",") || null,
     khusus: p.special.join(",") || null,

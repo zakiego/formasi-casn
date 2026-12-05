@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, type ReactNode } from "react"
 import { Input as InputPrimitive } from "@ui-sdk/react/input"
 import { SearchXIcon } from "lucide-react"
 
@@ -18,6 +18,8 @@ import {
   inIsland,
   ISLANDS,
   majorLabel,
+  majorFromParam,
+  majorParam,
   matchesAge,
   matchesMajor,
   provinceName,
@@ -43,10 +45,22 @@ function Blank({ children, filled, content, suffix }: { children: ReactNode; fil
 }
 
 export function JurusanFeature({ data }: { data: Dataset }) {
-  const [major, setMajor] = useMajor()
+  const [mine, setMajor] = useMajor()
   const { query } = useRoute()
+  const param = query.get("jurusan")
+  const fromUrl = useMemo(() => majorFromParam(data, param, mine), [data, param, mine])
+  const major = fromUrl ?? mine
+  // The URL and Jurusanku follow each other: a shared link sets Jurusanku, and a pick anywhere (this page or the header) updates the link.
+  const lastMine = useRef(mine)
+  useEffect(() => {
+    const mineChanged = lastMine.current !== mine
+    lastMine.current = mine
+    if (!mineChanged && fromUrl != null && fromUrl !== mine) setMajor(fromUrl)
+    else if (mineChanged || fromUrl == null) setParam("jurusan", mine == null ? null : majorParam(data, mine))
+  }, [data, fromUrl, mine, setMajor])
   const age = query.get("usia") ?? ""
-  const island = query.get("wilayah")
+  // One region here; an unknown or multi-region value (from /mulai) means anywhere.
+  const island = ISLANDS.find((i) => i.id === query.get("wilayah"))?.id ?? null
   const special = query.get("khusus")?.split(",").filter(Boolean) ?? []
   const sort: "seats" | "pay" = query.get("urut") === "gaji" ? "pay" : "seats"
   const setAge = (v: string) => setParam("usia", v || null)
@@ -65,7 +79,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
     () => [...rows].sort((a, b) => (sort === "seats" ? b.seats - a.seats : (b.payMax ?? 0) - (a.payMax ?? 0))),
     [rows, sort]
   )
-  const islandLabel = island ? ISLANDS.find((i) => i.id === island)!.label : "mana saja"
+  const islandLabel = island ? ISLANDS.find((i) => i.id === island)?.label ?? "mana saja" : "mana saja"
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-8">

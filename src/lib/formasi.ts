@@ -223,6 +223,22 @@ export function majorPath(data: Dataset, major: number) {
   return `${levelPath(data.majorLevels[major])}/${slugify(data.majors[major])}`
 }
 
+/** Query value for a major on the jurusan page, e.g. "s-1-kehutanan". */
+export function majorParam(data: Dataset, major: number) {
+  return slugify(data.majors[major])
+}
+
+/**
+ * The major from `?jurusan=s-1-hukum`, so a shared link works without the sender's Jurusanku.
+ * A few majors share a slug ("&" and "dan"); prefer the one already in Jurusanku.
+ */
+export function majorFromParam(data: Dataset, param: string | null, mine: number | null = null) {
+  if (!param) return null
+  if (mine != null && slugify(data.majors[mine]) === param) return mine
+  const i = data.majors.findIndex((m) => slugify(m) === param)
+  return i === -1 ? null : i
+}
+
 export function matchesMajor(row: Formasi, major: number | null) {
   return major == null || row.majors.includes(major)
 }

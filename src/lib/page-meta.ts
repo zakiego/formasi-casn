@@ -6,6 +6,7 @@ import {
   levelFromSlug,
   levelLabel,
   levelPath,
+  majorFromParam,
   majorLabel,
   majorPath,
   majorsFromSlug,
@@ -76,8 +77,9 @@ function metaFor(data: Dataset, route: Route, major: number | null): PageMeta {
       return agencyMeta(agency, a, totals(rows), new Set(rows.map((r) => r.title)).size)
     }
     case "jurusan": {
-      if (major == null) return jurusanMeta()
-      return jurusanMeta(majorLabel(data.majors[major]), totals(data.rows.filter((r) => r.majors.includes(major))))
+      const shown = majorFromParam(data, route.query.get("jurusan"), major) ?? major
+      if (shown == null) return jurusanMeta()
+      return jurusanMeta(majorLabel(data.majors[shown]), totals(data.rows.filter((r) => r.majors.includes(shown))))
     }
     case "pendidikan": {
       const level = a ? levelFromSlug(data, a) : null
