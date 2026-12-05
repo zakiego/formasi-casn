@@ -36,7 +36,7 @@ export function AgencyLogo({ agency, size = "md", className }: { agency: string;
       )}
     >
       {src && <AvatarImage src={src} alt={short} className="rounded-none object-contain" />}
-      <AvatarFallback className="rounded-md bg-muted text-[10px] font-semibold">{short.slice(0, 3)}</AvatarFallback>
+      <AvatarFallback delay={src ? 800 : 0} className="rounded-md bg-muted text-[10px] font-semibold">{short.slice(0, 3)}</AvatarFallback>
     </Avatar>
   )
 }
