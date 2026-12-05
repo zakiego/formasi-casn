@@ -25,13 +25,13 @@ function Card({ data, row }: { data: Dataset; row: Formasi }) {
         </span>
         {row.type !== "UMUM" && <span className="text-xs font-medium text-black/60">{titleCase(row.type)}</span>}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 p-5">
-        <h2 className="font-heading text-2xl leading-tight font-semibold tracking-tight text-balance">{titleCase(row.title)}</h2>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 p-5 md:gap-4">
+        <h2 className="line-clamp-3 shrink-0 font-heading text-2xl leading-tight font-semibold tracking-tight text-balance">{titleCase(row.title)}</h2>
         <p className="flex items-start gap-1.5 text-sm text-black/55">
           <MapPinIcon className="mt-0.5 size-4 shrink-0" />
           <span className="line-clamp-2">{placeLabel(data, row)}</span>
         </p>
-        <ul className="flex flex-wrap gap-1.5 overflow-hidden">
+        <ul className="flex min-h-6 flex-wrap gap-1.5 overflow-hidden">
           {row.majors.slice(0, 4).map((m) => (
             <li key={m} className="max-w-full truncate rounded-full bg-black/[0.05] px-2.5 py-1 text-xs text-black/65">
               {majorLabel(data.majors[m])}
@@ -155,13 +155,14 @@ export function SwipeFeature({ data }: { data: Dataset }) {
   const left = deck.length - idx
 
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-6 px-4 py-8">
-      <div className="flex w-full flex-col gap-3">
+    <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-4 md:gap-6 md:py-8">
+      <div className="flex w-full flex-col gap-2 md:gap-3">
         <PageTitle sub={`${formatNumber(Math.max(0, left))} kartu lagi`}>Geser</PageTitle>
         <MineSwitch data={data} />
       </div>
 
-      <div className="relative aspect-[3/4] w-full max-w-[360px]">
+      {/* Capped by the screen height, so the buttons stay above the bottom bar on short phones. */}
+      <div className="relative aspect-[3/4] max-h-[max(19rem,calc(100svh-22.5rem))] w-full max-w-[360px] md:max-h-[max(24rem,calc(100svh-20rem))]">
         {left <= 0 ? (
           <Empty className="h-full rounded-4xl border-2">
             <EmptyHeader>
