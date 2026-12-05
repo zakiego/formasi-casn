@@ -18,7 +18,16 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { agencyShort } from "@/lib/agencies"
+import { slugify } from "@/lib/meta"
 import { go, href, setParam, useRoute } from "@/lib/router"
 import { useMajor, useProfile, type Profile } from "@/lib/store"
 import {
@@ -33,6 +42,7 @@ import {
   provinceFromSlug,
   provinceName,
   provinceSlug,
+  seatsBy,
   SPECIAL_PLACES,
   SPECIAL_TYPES,
   type Dataset,
@@ -400,6 +410,8 @@ function Wizard({ data }: { data: Dataset }) {
   )
 }
 
+const ALL_AGENCIES = "semua"
+
 const REC_SORTS = [
   { value: "cocok", label: "Paling cocok" },
   { value: "kursi", label: "Kursi" },
@@ -425,9 +437,20 @@ function Results({ data }: { data: Dataset }) {
   )
   const sort: RecSort =
     REC_SORTS.find((s) => s.value === query.get("urut"))?.value ?? "cocok"
-  const rows = useMemo(
+  const eligible = useMemo(
     () => (major == null ? [] : eligibleRows(data, major, p)),
     [data, major, p]
+  )
+  // Agencies among the eligible rows, most seats first. ?instansi= narrows the picks and the list to one.
+  const agencies = useMemo(
+    () => [...seatsBy(eligible, (r) => r.agency)].sort((a, b) => b[1] - a[1]),
+    [eligible]
+  )
+  const agency =
+    agencies.find(([a]) => slugify(a) === query.get("instansi"))?.[0] ?? null
+  const rows = useMemo(
+    () => (agency ? eligible.filter((r) => r.agency === agency) : eligible),
+    [eligible, agency]
   )
   const ranked = useMemo(() => rankRows(rows), [rows])
   // Short lists skip the picks, since they'd only repeat the list.
@@ -507,6 +530,35 @@ function Results({ data }: { data: Dataset }) {
           Ubah profil
         </Button>
       </div>
+
+      {agencies.length > 1 && (
+        <Select
+          value={agency ?? ALL_AGENCIES}
+          onValueChange={(v) =>
+            setParam("instansi", !v || v === ALL_AGENCIES ? null : slugify(v))
+          }
+        >
+          <SelectTrigger
+            aria-label="Instansi"
+            className="h-9 w-full max-w-full sm:w-auto"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="start" alignItemWithTrigger={false}>
+            {/* The item shows its label, so the seat count goes in it, and the trigger shows it too. */}
+            {[[ALL_AGENCIES, sum(eligible)] as const, ...agencies].map(
+              ([a, seats]) => {
+                const label = `${a === ALL_AGENCIES ? "Semua instansi" : agencyShort(a)} · ${formatNumber(seats)} kursi`
+                return (
+                  <SelectItem key={a} value={a} label={label}>
+                    {label}
+                  </SelectItem>
+                )
+              }
+            )}
+          </SelectContent>
+        </Select>
+      )}
 
       {rows.length === 0 ? (
         <Empty className="border">

@@ -30,7 +30,11 @@ const row = (
 
 const rows = [
   row(0, "Statistisi Ahli Pertama", { seats: 40, payMax: 9_000_000 }),
-  row(1, "Dokter Ahli Pertama", { seats: 2, payMax: 18_000_000 }),
+  row(1, "Dokter Ahli Pertama", {
+    seats: 2,
+    payMax: 18_000_000,
+    agency: "Kementerian Kesehatan",
+  }),
   row(2, "Pranata Komputer", {
     seats: 5,
     province: "32",
@@ -49,7 +53,7 @@ const rows = [
 const data: Dataset = {
   event: "Seleksi CASN Nasional 2026",
   fetchedAt: "2026-12-05",
-  agencies: ["Badan Pusat Statistik"],
+  agencies: ["Badan Pusat Statistik", "Kementerian Kesehatan"],
   titles: rows.map((r) => r.title),
   majors: ["S-1 STATISTIKA", "S-1 AGRONOMI"],
   majorLevels: ["S-1", "S-1"],
@@ -210,6 +214,19 @@ test("an agent can sort the results, and every control has a name", async () => 
   const sorted = await agent.act({ steps: [{ ref: "Gaji", action: "toggle" }] })
   expect(sorted.ok, sorted.error?.message).toBe(true)
   expect(new URLSearchParams(location.search).get("urut")).toBe("gaji")
+})
+
+test("the instansi filter narrows the results and lives in the URL", () => {
+  history.replaceState(null, "", "/mulai/hasil?jurusan=s-1-statistika&instansi=kementerian-kesehatan")
+  render(<mod.OnboardingFeature data={data} segments={["mulai", "hasil"]} />)
+  expect(screen.getByRole("combobox", { name: "Instansi" }).textContent).toContain("Kemenkes · 2 kursi")
+  expect(screen.getByRole("heading", { level: 2, name: "2 kursi · 1 formasi" })).toBeTruthy()
+})
+
+test("an unknown instansi in the URL shows every agency", () => {
+  history.replaceState(null, "", "/mulai/hasil?jurusan=s-1-statistika&instansi=tidak-ada")
+  render(<mod.OnboardingFeature data={data} segments={["mulai", "hasil"]} />)
+  expect(screen.getByRole("combobox", { name: "Instansi" }).textContent).toContain("Semua instansi")
 })
 
 test("a profile nothing matches says so", () => {
