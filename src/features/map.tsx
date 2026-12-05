@@ -232,7 +232,7 @@ export function MapFeature({ data, segments }: { data: Dataset; segments: string
   // Old links used province ids and full names; settle on the slug URL.
   const canonical = prov == null ? null : regSlug && reg != null ? regencyPath(data, prov, reg) : regSlug ? null : provincePath(data, prov)
   useEffect(() => {
-    if (canonical && canonical !== location.pathname) history.replaceState(null, "", canonical + location.search)
+    if (canonical && canonical !== location.pathname) history.replaceState(history.state, "", canonical + location.search)
   }, [canonical])
 
   if (provSlug && prov == null) return <NotFound />

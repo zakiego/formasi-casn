@@ -6,7 +6,7 @@ import { AgencyLogo, FormasiList, PageTitle } from "@/components/shell"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { go, href, setParam } from "@/lib/router"
+import { closeParam, go, href, openParam } from "@/lib/router"
 import { squarify, useSize, type Node, type Rect } from "@/lib/treemap"
 import { agencyPath, agencyShort, formatNumber, hueOf, titleCase, type Dataset } from "@/lib/formasi"
 import { MineSwitch, sum, useScopedRows } from "./common"
@@ -42,9 +42,9 @@ export function InstansiFeature({ data, agency, title }: { data: Dataset; agency
     if (r.key === "__rest") return
     setOrigin(`${r.x + r.w / 2}px ${r.y + r.h / 2}px`)
     if (!agency) go(agencyPath(r.key))
-    else setParam("t", r.key)
+    else openParam("t", r.key)
   }
-  const closeTitle = () => setParam("t", null)
+  const closeTitle = () => closeParam("t")
   const list = title && <FormasiList key={title} data={data} rows={titleRows} onOpen={openFormasi} pageSize={12} />
 
   return (

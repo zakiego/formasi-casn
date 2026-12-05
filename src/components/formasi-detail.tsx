@@ -20,7 +20,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, D
 import { Separator } from "@/components/ui/separator"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { toast } from "@/components/ui/toast"
-import { setParam } from "@/lib/router"
+import { closeParam, openParam } from "@/lib/router"
 import { cn } from "@/lib/utils"
 import { useMajor, useSaved } from "@/lib/store"
 import {
@@ -51,7 +51,7 @@ export function useIsDesktop() {
   return match
 }
 
-export const openFormasi = (row: Formasi) => setParam("f", String(row.key))
+export const openFormasi = (row: Formasi) => openParam("f", String(row.key))
 
 const SSCASN_URL = "https://sscasn.bkn.go.id/daftar-formasi"
 
@@ -307,7 +307,7 @@ export function FormasiDetail({ data, row }: { data: Dataset; row: Formasi | nul
   }, [row])
   const open = row != null
   const r = row ?? shown
-  const close = () => setParam("f", null)
+  const close = () => closeParam("f")
 
   if (desktop) {
     return (
