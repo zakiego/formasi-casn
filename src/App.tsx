@@ -1,5 +1,5 @@
 import { AppShell } from "@/components/app-shell"
-import { FormasiDetail } from "@/components/formasi-detail"
+import { FormasiDetail, useIsDesktop } from "@/components/formasi-detail"
 import { ListSkeleton } from "@/components/shell"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -101,9 +101,10 @@ export function App() {
   const [major] = useMajor()
   useLinkInterception()
   usePageMeta(data, route, major, detail)
+  const desktop = useIsDesktop()
 
   return (
-    <Toaster>
+    <Toaster side={desktop ? "bottom" : "top"}>
       <AppShell data={data}>
         {state.status === "loading" && <Loading />}
         {state.status === "error" && (

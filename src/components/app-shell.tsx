@@ -148,7 +148,7 @@ export function AppShell({ data, children }: { data: Dataset | null; children: R
 
 
   return (
-    <div className="min-h-svh bg-[radial-gradient(120%_60%_at_50%_0%,var(--app-glow)_0%,var(--background)_60%)] pb-20 md:pb-0">
+    <div className="min-h-svh bg-[radial-gradient(120%_60%_at_50%_0%,var(--app-glow)_0%,var(--background)_60%)] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
           <a href="/" className="flex shrink-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50" aria-label="Formasi CASN 2026, beranda">
