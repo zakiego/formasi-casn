@@ -41,7 +41,9 @@ export function MajorPicker({
       onValueChange={(next) => onChange(next == null ? null : Number(next))}
       itemToLabel={(v) => items[Number(v)]?.label ?? ""}
       autoHighlight
-      presentation="auto"
+      // Always a popover: the picker already sits inside a Popover, and the
+      // small-screen sheet breaks there (empty field, half-width list).
+      presentation="popover"
     >
       <ComboboxInput id={id} aria-label="Jurusan" placeholder={placeholder} showClear={value != null} className={className} />
       <ComboboxContent>
