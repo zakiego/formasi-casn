@@ -12,7 +12,7 @@ You'll get a reply within 7 days. Once a fix ships, the advisory is published wi
 
 ## Supported versions
 
-Formasi CASN has no versioned releases. The site at [formasi-casn-2026.zakiego.workers.dev](https://formasi-casn-2026.zakiego.workers.dev), built from the latest commit on `main`, is the only supported version.
+Formasi CASN has no versioned releases. The site at [casn.zakiego.com](https://casn.zakiego.com), built from the latest commit on `main`, is the only supported version.
 
 ## Scope
 

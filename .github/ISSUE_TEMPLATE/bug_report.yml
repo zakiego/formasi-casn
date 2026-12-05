@@ -19,7 +19,7 @@ body:
       label: Steps to reproduce
       description: The page URL and the smallest set of steps that shows the problem.
       placeholder: |
-        1. Open https://formasi-casn-2026.zakiego.workers.dev/#/peta/63
+        1. Open https://casn.zakiego.com/#/peta/63
         2. Tap Kota Banjarmasin
         3. ...
     validations:

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Formasi CASN is an unofficial finder for the Seleksi CASN Nasional 2026 formations, served at https://formasi-casn-2026.zakiego.workers.dev from the Cloudflare Worker `formasi-casn-2026` (account Zakiego Lab). It's a static Vite + React app: every page reads one JSON file built from the public SSCASN BKN API. Public repo: zakiego/formasi-casn.
+Formasi CASN is an unofficial finder for the Seleksi CASN Nasional 2026 formations, served at https://casn.zakiego.com (custom domain on the Cloudflare Worker `formasi-casn-2026`) (account Zakiego Lab). It's a static Vite + React app: every page reads one JSON file built from the public SSCASN BKN API. Public repo: zakiego/formasi-casn.
 
 ## Layout
 

@@ -2,7 +2,7 @@
 
 An unofficial finder for the Seleksi CASN Nasional 2026 formations: 21,429 formations and 132,498 seats from the public SSCASN BKN data, browsable by map, jurusan, search or agency.
 
-[Website](https://formasi-casn-2026.zakiego.workers.dev)
+[Website](https://casn.zakiego.com)
 
 > [!NOTE]
 > Formasi CASN is experimental and unofficial. The data comes from the public SSCASN BKN API and can lag behind it. Always check the formation on [sscasn.bkn.go.id](https://sscasn.bkn.go.id) before you apply.
