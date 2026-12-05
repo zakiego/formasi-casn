@@ -100,7 +100,10 @@ function Facts({ data, row }: { data: Dataset; row: Formasi }) {
 function Majors({ data, row }: { data: Dataset; row: Formasi }) {
   const [major] = useMajor()
   const [open, setOpen] = useState(false)
-  const all = row.majors.map((m) => ({ id: m, label: majorLabel(data.majors[m]) }))
+  // Jurusanku goes first, so it shows without opening the rest.
+  const all = row.majors
+    .map((m) => ({ id: m, label: majorLabel(data.majors[m]) }))
+    .sort((a, b) => Number(b.id === major) - Number(a.id === major))
   const first = all.slice(0, 6)
   const rest = all.slice(6)
   const chip = (m: { id: number; label: string }) => (
