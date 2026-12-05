@@ -1,15 +1,16 @@
 // Writes one HTML file per page into dist/ with its own title, description,
 // canonical and share tags, plus a hidden summary and links for crawlers, and
-// one share image per page into dist/og/.
-// Runs after `vite build` (Node strips the types).
+// one share image per page into dist/og/. Runs after `vite build`, through tsx.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
-import { agencyShort } from "../src/lib/agencies.ts"
+import { decodeDataset, LEVEL_ORDER, levelLabel, levelPath } from "../src/lib/formasi.ts"
 import {
   agencyListMeta,
   agencyMeta,
   bareTitle,
+  educationMeta,
+  levelMeta,
   gajiMeta,
   homeMeta,
   jurusanMeta,
@@ -27,9 +28,11 @@ import {
   type PageMeta,
   type Totals,
 } from "../src/lib/meta.ts"
-import { renderOg, type OgCard } from "./og.ts"
+import { parse } from "../src/lib/router.ts"
+import { shareFor } from "../src/lib/share.ts"
+import { renderOg } from "./og.ts"
 
-const dist = join(import.meta.dirname, "..", "dist")
+const dist = join(import.meta.dirname, "..", "dist", "client")
 const template = readFileSync(join(dist, "index.html"), "utf8")
 const raw = JSON.parse(readFileSync(join(dist, "formasi.json"), "utf8"))
 
@@ -41,6 +44,7 @@ const rows: Row[] = raw.rows.map((r: unknown[]) => ({
   regency: r[5] as string,
   seats: r[7] as number,
 }))
+const data = decodeDataset(raw)
 const provinceName = (id: string): string => raw.provinces[id] ?? "Ditentukan instansi"
 const PROVINCE_LEVEL = "tingkat-provinsi"
 
@@ -73,7 +77,7 @@ function render(meta: PageMeta, links: Link[]) {
   return html.replace('<div id="root"></div>', `<div id="root">${summary}</div>`)
 }
 
-const pages: { meta: PageMeta; links: Link[]; card: OgCard }[] = []
+const pages: { meta: PageMeta; links: Link[] }[] = []
 const nav: Link[] = [
   { href: "/mulai", label: "Rekomendasi formasi sesuai profilmu" },
   { href: "/peta", label: "Peta formasi per provinsi" },
@@ -83,16 +87,6 @@ const nav: Link[] = [
   { href: "/gaji", label: "Gaji formasi dari tertinggi" },
 ]
 
-const seatsByProvince = (list: Row[]) => {
-  const out = new Map<string, number>()
-  for (const r of list) out.set(r.province, (out.get(r.province) ?? 0) + r.seats)
-  return out
-}
-const allSeats = seatsByProvince(rows)
-const all = totals(rows)
-const totalStat = { value: fmt.format(all.seats), label: "kursi", line: `${fmt.format(all.formasi)} formasi · ${all.agencies} instansi` }
-const plain = (title: string, line: string): OgCard => ({ title, line, values: allSeats })
-
 const provinceIds = Object.keys(raw.provinces)
 const provinceSlug = (id: string) => slugify(provinceName(id))
 const byProvince = new Map<string, Row[]>()
@@ -100,20 +94,21 @@ for (const r of rows) (byProvince.get(r.province) ?? byProvince.set(r.province, 
 const ranked = provinceIds.filter((id) => byProvince.has(id)).sort((a, b) => totals(byProvince.get(b)!).seats - totals(byProvince.get(a)!).seats)
 const provinceLinks = ranked.map((id) => ({ href: `/peta/${provinceSlug(id)}`, label: `Formasi CPNS 2026 ${provinceName(id)} (${fmt.format(totals(byProvince.get(id)!).seats)} kursi)` }))
 
-const mainProvinces = provinceIds.filter((id) => !id.startsWith("R-") && id !== "X").length
-pages.push({ meta: homeMeta(all), links: [...nav, ...provinceLinks], card: { title: "Cari formasi sesuai jurusanmu", stat: totalStat, values: allSeats } })
-pages.push({
-  meta: mapMeta(all, mainProvinces),
-  links: provinceLinks,
-  card: { title: "Peta formasi per provinsi", stat: { ...totalStat, line: `${fmt.format(all.formasi)} formasi · ${mainProvinces} provinsi` }, values: allSeats },
-})
-pages.push({ meta: jurusanMeta(), links: nav, card: plain("Cek formasi sesuai jurusan", "Isi jurusan, usia dan wilayah, lalu lihat formasi yang bisa kamu lamar.") })
-pages.push({ meta: searchMeta(), links: nav, card: plain("Cari formasi", "Cari dengan jabatan, jurusan, jenjang atau kota.") })
-pages.push({ meta: gajiMeta(), links: nav, card: plain("Gaji formasi dari tertinggi", "Urutkan menurut gaji maksimal, gaji awal atau jumlah kursi.") })
-pages.push({ meta: swipeMeta(), links: nav, card: plain("Geser formasi", "Kanan untuk simpan, kiri untuk lewati.") })
-pages.push({ meta: savedMeta(), links: nav, card: plain("Formasi incaran", "Simpan formasi, lalu bandingkan berdampingan.") })
-pages.push({ meta: onboardingMeta(), links: nav, card: plain("Rekomendasi formasi untukmu", "Jawab 4 pertanyaan, lalu lihat formasi yang paling cocok.") })
-pages.push({ meta: recommendationMeta(), links: nav, card: plain("Formasi untukmu", "Jawab 4 pertanyaan, lalu lihat formasi yang paling cocok.") })
+pages.push({ meta: homeMeta(totals(rows)), links: [...nav, ...provinceLinks] })
+pages.push({ meta: mapMeta(totals(rows), provinceIds.filter((id) => !id.startsWith("R-") && id !== "X").length), links: provinceLinks })
+pages.push({ meta: jurusanMeta(), links: nav })
+pages.push({ meta: searchMeta(), links: nav })
+pages.push({ meta: gajiMeta(), links: nav })
+pages.push({ meta: swipeMeta(), links: nav })
+pages.push({ meta: savedMeta(), links: nav })
+pages.push({ meta: onboardingMeta(), links: nav })
+pages.push({ meta: recommendationMeta(), links: nav })
+
+// Education levels. The ~3,000 major pages under them aren't prerendered; the share server covers their head.
+const levels = LEVEL_ORDER.filter((l) => data.majorLevels.includes(l))
+const levelRows = (level: string) => data.rows.filter((r) => r.majors.some((m) => data.majorLevels[m] === level))
+pages.push({ meta: educationMeta(totals(rows)), links: levels.map((l) => ({ href: levelPath(l), label: `Formasi CPNS 2026 lulusan ${levelLabel(l)}` })) })
+for (const level of levels) pages.push({ meta: levelMeta(levelLabel(level), levelPath(level), totals(levelRows(level))), links: [{ href: "/pendidikan", label: "Semua jenjang" }] })
 
 for (const id of ranked) {
   const list = byProvince.get(id)!
@@ -124,34 +119,11 @@ for (const id of ranked) {
   const regLinks = [...byRegency.entries()]
     .sort((a, b) => totals(b[1]).seats - totals(a[1]).seats)
     .map(([reg, rs]) => ({ href: `/peta/${slug}/${reg ? slugify(reg) : PROVINCE_LEVEL}`, label: `Formasi CPNS 2026 ${reg || `tingkat provinsi ${provinceName(id)}`} (${fmt.format(totals(rs).seats)} kursi)` }))
-  const pt = totals(list)
-  const mainProvince = !id.startsWith("R-") && id !== "X"
-  pages.push({
-    meta: provinceMeta(provinceName(id), slug, pt, regencies.length),
-    links: regLinks,
-    card: {
-      kicker: mainProvince ? "Provinsi" : undefined,
-      title: provinceName(id),
-      stat: { value: fmt.format(pt.seats), label: "kursi", line: `${fmt.format(pt.formasi)} formasi${regencies.length ? ` · ${regencies.length} kab/kota` : ` · ${pt.agencies} instansi`}` },
-      values: allSeats,
-      highlight: id,
-    },
-  })
+  pages.push({ meta: provinceMeta(provinceName(id), slug, totals(list), regencies.length), links: regLinks })
   for (const [reg, rs] of byRegency) {
     const path = `/peta/${slug}/${reg ? slugify(reg) : PROVINCE_LEVEL}`
     const titles = [...new Set(rs.map((r) => r.title))].slice(0, 30).map((t) => ({ href: `/cari?q=${encodeURIComponent(t)}`, label: t }))
-    const rt = totals(rs)
-    pages.push({
-      meta: regencyMeta(reg || "Tingkat provinsi", provinceName(id), path, rt),
-      links: [{ href: `/peta/${slug}`, label: `Semua formasi ${provinceName(id)}` }, ...titles],
-      card: {
-        kicker: provinceName(id),
-        title: reg || "Tingkat provinsi",
-        stat: { value: fmt.format(rt.seats), label: "kursi", line: `${fmt.format(rt.formasi)} formasi · ${rt.agencies} instansi` },
-        values: allSeats,
-        highlight: id,
-      },
-    })
+    pages.push({ meta: regencyMeta(reg || "Tingkat provinsi", provinceName(id), path, totals(rs)), links: [{ href: `/peta/${slug}`, label: `Semua formasi ${provinceName(id)}` }, ...titles] })
   }
 }
 
@@ -160,29 +132,13 @@ for (const r of rows) (byAgency.get(r.agency) ?? byAgency.set(r.agency, []).get(
 const agencyLinks = [...byAgency.entries()]
   .sort((a, b) => totals(b[1]).seats - totals(a[1]).seats)
   .map(([a, rs]) => ({ href: `/instansi/${slugify(a)}`, label: `Formasi CPNS 2026 ${a} (${fmt.format(totals(rs).seats)} kursi)` }))
-pages.push({
-  meta: agencyListMeta(all),
-  links: agencyLinks,
-  card: { title: "Formasi per instansi", stat: { ...totalStat, line: `${all.agencies} instansi pusat` }, values: allSeats },
-})
+pages.push({ meta: agencyListMeta(totals(rows)), links: agencyLinks })
 for (const [a, rs] of byAgency) {
-  const at = totals(rs)
-  const jobs = new Set(rs.map((r) => r.title)).size
-  const short = agencyShort(a)
-  pages.push({
-    meta: agencyMeta(a, slugify(a), at, jobs),
-    links: [{ href: "/instansi", label: "Semua instansi" }],
-    card: {
-      kicker: short === a ? "Instansi" : a,
-      title: short,
-      stat: { value: fmt.format(at.seats), label: "kursi", line: `${fmt.format(at.formasi)} formasi · ${fmt.format(jobs)} jabatan` },
-      values: seatsByProvince(rs),
-    },
-  })
+  pages.push({ meta: agencyMeta(a, slugify(a), totals(rs), new Set(rs.map((r) => r.title)).size), links: [{ href: "/instansi", label: "Semua instansi" }] })
 }
 
 const seen = new Set<string>()
-for (const { meta, links, card } of pages) {
+for (const { meta, links } of pages) {
   if (seen.has(meta.path)) throw new Error(`duplicate page ${meta.path}`)
   seen.add(meta.path)
   const file = meta.path === "/" ? join(dist, "index.html") : join(dist, `${meta.path.slice(1)}.html`)
@@ -190,7 +146,7 @@ for (const { meta, links, card } of pages) {
   writeFileSync(file, render(meta, links))
   const image = join(dist, ogImagePath(meta.path).slice(1))
   mkdirSync(dirname(image), { recursive: true })
-  writeFileSync(image, await renderOg(card))
+  writeFileSync(image, await renderOg(shareFor(data, parse(meta.path)).card))
 }
 
 const today = new Date().toISOString().slice(0, 10)

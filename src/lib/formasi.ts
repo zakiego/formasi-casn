@@ -53,7 +53,29 @@ type RawRow = [
   string,
 ]
 
-type RawDataset = Omit<Dataset, "rows" | "totalSeats"> & { rows: RawRow[] }
+export type RawDataset = Omit<Dataset, "rows" | "totalSeats"> & { rows: RawRow[] }
+
+/** Turns formasi.json into named rows, the same way in the app, the prerender and the share server. */
+export function decodeDataset(raw: RawDataset): Dataset {
+  const rows = raw.rows.map<Formasi>((r, key) => ({
+    key,
+    agency: raw.agencies[r[0]],
+    title: raw.titles[r[1]],
+    majors: r[2],
+    location: r[3],
+    province: r[4],
+    regency: r[5],
+    type: raw.types[r[6]],
+    seats: r[7],
+    ageMin: r[8],
+    ageMax: r[9],
+    payMin: r[10],
+    payMax: r[11],
+    needsStr: r[12] === 1,
+    id: r[13],
+  }))
+  return { ...raw, rows, totalSeats: rows.reduce((sum, r) => sum + r.seats, 0) }
+}
 
 let cache: Promise<Dataset> | null = null
 
@@ -64,23 +86,7 @@ function load(): Promise<Dataset> {
       return res.json() as Promise<RawDataset>
     })
     .then((raw) => {
-      const rows = raw.rows.map<Formasi>((r, key) => ({
-        key,
-        agency: raw.agencies[r[0]],
-        title: raw.titles[r[1]],
-        majors: r[2],
-        location: r[3],
-        province: r[4],
-        regency: r[5],
-        type: raw.types[r[6]],
-        seats: r[7],
-        ageMin: r[8],
-        ageMax: r[9],
-        payMin: r[10],
-        payMax: r[11],
-        needsStr: r[12] === 1,
-        id: r[13],
-      }))
+      const rows = decodeDataset(raw).rows
       const shaped = import.meta.env.DEV ? applyFixture(raw, rows) : rows
       return {
         ...raw,

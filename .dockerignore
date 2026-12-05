@@ -1,0 +1,11 @@
+.git
+.github
+.wrangler
+.agents
+.claude
+node_modules
+dist
+dist-server
+public
+docs
+*.log

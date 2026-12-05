@@ -28,6 +28,40 @@ export function ogImagePath(path: string) {
   return `/og${path === "/" ? "/index" : path}.png`
 }
 
+/** Draws share cards for links with a query, which can't be built ahead (server/index.ts). */
+export const OG_ORIGIN = "https://casn-og.zakiego.com"
+
+// Query params that change what a page shows. Sort order and the dev fixtures don't.
+const SHARE_PARAMS: Record<string, string[]> = { cari: ["q"], jurusan: ["jurusan"], instansi: ["t"] }
+
+/** The part of a query that gets its own share card, in a fixed order so caches line up. "" when none. */
+export function shareQuery(path: string, query: URLSearchParams) {
+  const out = new URLSearchParams()
+  const f = query.get("f")
+  if (f && /^\d+$/.test(f)) {
+    out.set("f", f)
+    return out.toString()
+  }
+  for (const key of SHARE_PARAMS[path.split("/")[1] ?? ""] ?? []) {
+    const value = query.get(key)?.trim()
+    if (value) out.set(key, value.slice(0, 200))
+  }
+  return out.toString()
+}
+
+/** Pages the prerender skips (one per major, about 3,000), so the share server draws their card. */
+export const isDrawnPage = (path: string) => /^\/pendidikan\/[^/]+\/[^/]+$/.test(path)
+
+/** True when the page head and image come from the share server instead of the prebuilt files. */
+export const needsShareServer = (path: string, query: URLSearchParams) => isDrawnPage(path) || shareQuery(path, query) !== ""
+
+/** The share image for a page: the prebuilt one, or a drawn one when the query changes the page. */
+export function shareImageUrl(path: string, query: URLSearchParams) {
+  if (!needsShareServer(path, query)) return ORIGIN + ogImagePath(path)
+  const q = shareQuery(path, query)
+  return `${OG_ORIGIN}${ogImagePath(path)}${q ? `?${q}` : ""}`
+}
+
 /** The title without the site name, for image alt text and the page summary. */
 export const bareTitle = (title: string) => title.replace(` · ${SITE}`, "")
 
@@ -122,7 +156,7 @@ export function searchMeta(q?: string, count?: number): PageMeta {
     return {
       path: "/cari",
       title: withSite(`Formasi CPNS 2026 “${q}”`),
-      description: `${n(count ?? 0)} formasi CASN 2026 cocok dengan “${q}”.`,
+      description: count == null ? `Formasi CASN 2026 yang cocok dengan “${q}”.` : `${n(count)} formasi CASN 2026 cocok dengan “${q}”.`,
     }
   return {
     path: "/cari",

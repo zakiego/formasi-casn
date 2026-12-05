@@ -1,9 +1,14 @@
 {
   "name": "formasi-casn-2026",
   "compatibility_date": "2026-12-05",
+  // Only page requests reach the Worker; it fills in the head for links with a query.
+  "main": "./worker/index.ts",
   "assets": {
-    "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/*", "!/assets/*", "!/logos/*", "!/og/*", "!/formasi.json"]
   },
+  // The share server on the Mac mini (server/index.ts). Same value as OG_ORIGIN in src/lib/meta.ts.
+  "vars": { "SHARE_SERVER": "https://casn-og.zakiego.com" },
   "routes": [{ "pattern": "casn.zakiego.com", "custom_domain": true }]
 }

@@ -1,7 +1,7 @@
 // Draws the 1200x630 share image for one page: the product mark, the page
 // title, its seat count and the dot map of Indonesia with the page's provinces.
 // Colors come from the :root tokens in src/index.css, so the card stays on the
-// Kertas palette. Used by scripts/prerender.ts.
+// Kertas palette. Used by scripts/prerender.ts and server/index.ts.
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
@@ -9,21 +9,9 @@ import { Resvg } from "@resvg/resvg-js"
 import satori from "satori"
 
 import { CENTROIDS, DOTS, H, px, py, W } from "../src/lib/geo.ts"
+import type { OgCard } from "../src/lib/share.ts"
 
-export type OgCard = {
-  /** Small line above the title, e.g. the province a kab/kota sits in. */
-  kicker?: string
-  title: string
-  /** The big number, already formatted ("1.234"), with the word after it. */
-  stat?: { value: string; label: string; line?: string }
-  /** Shown instead of the stat on pages without one. */
-  line?: string
-  /** Seats per province id, sized as bubbles on the map. */
-  values: Map<string, number>
-  /** Province id drawn in full color while the rest fade. */
-  highlight?: string
-}
-
+// The repo root locally, /app in the share server's image. Both hold src/index.css and the fonts.
 const root = join(import.meta.dirname, "..")
 const css = readFileSync(join(root, "src/index.css"), "utf8")
 const rootBlock = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")))
