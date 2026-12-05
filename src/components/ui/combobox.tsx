@@ -227,7 +227,7 @@ function ComboboxEmpty({
   return (
     <ComboboxPrimitive.ComboboxEmpty
       className={cn(
-        "hidden w-full justify-center py-2 text-center text-sm text-muted-foreground group-data-empty/combobox-content:flex",
+        "hidden w-full justify-center py-2 text-center text-sm text-muted-foreground data-empty:flex",
         className
       )}
       {...props}
