@@ -261,7 +261,10 @@ export function FormasiDetail({ data, row }: { data: Dataset; row: Formasi | nul
   }
 
   return (
-    <Drawer open={open} onOpenChange={(o) => !o && close()}>
+    // The default scroll-snap driver on touch screens keeps a full-screen scroller
+    // around the sheet. On iOS a swipe-dismissed sheet came back when the page was
+    // scrolled afterwards, so the drawer follows the finger with the pointer driver.
+    <Drawer driver="pointer" open={open} onOpenChange={(o) => !o && close()}>
       <DrawerContent>
             <div aria-hidden className="mx-auto mt-2 h-1 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
         {r && (
