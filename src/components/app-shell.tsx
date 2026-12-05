@@ -3,6 +3,7 @@ import {
   BanknoteIcon,
   BookmarkIcon,
   BriefcaseIcon,
+  CompassIcon,
   Building2Icon,
   GraduationCapIcon,
   HouseIcon,
@@ -25,6 +26,7 @@ import { cn } from "@/lib/utils"
 
 export const NAV = [
   { path: "/", label: "Beranda", icon: HouseIcon, mobile: false },
+  { path: "/mulai", label: "Untukku", icon: CompassIcon, mobile: false },
   { path: "/peta", label: "Peta", icon: MapIcon, mobile: true },
   { path: "/jurusan", label: "Jurusan", icon: GraduationCapIcon, mobile: true },
   { path: "/cari", label: "Cari", icon: SearchIcon, mobile: true },

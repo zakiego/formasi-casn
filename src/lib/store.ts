@@ -56,3 +56,13 @@ export function useOnlyMine() {
   const on = useSyncExternalStore(onlyMineStore.subscribe, onlyMineStore.get)
   return [on, onlyMineStore.set] as const
 }
+
+/** The onboarding answers besides the major, which lives in Jurusanku. */
+export type Profile = { age: string; islands: string[]; special: string[] }
+
+const profileStore = createStore<Profile>("casn:profile", { age: "", islands: [], special: [] })
+
+export function useProfile() {
+  const profile = useSyncExternalStore(profileStore.subscribe, profileStore.get)
+  return [profile, profileStore.set] as const
+}

@@ -1,0 +1,468 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import {
+  ArrowLeftIcon,
+  PencilIcon,
+  SearchXIcon,
+  UserRoundIcon,
+} from "lucide-react"
+
+import { openFormasi } from "@/components/formasi-detail"
+import { MajorPicker } from "@/components/major-picker"
+import { FormasiList, FormasiRow, PageTitle } from "@/components/shell"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Input } from "@/components/ui/input"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { slugify } from "@/lib/meta"
+import { go, href, setParam, useRoute } from "@/lib/router"
+import { useMajor, useProfile, type Profile } from "@/lib/store"
+import {
+  formatNumber,
+  inIsland,
+  ISLANDS,
+  majorLabel,
+  matchesAge,
+  matchesMajor,
+  SPECIAL_TYPES,
+  type Dataset,
+  type Formasi,
+} from "@/lib/formasi"
+import { sum } from "./common"
+import { sortByPay } from "./gaji"
+
+const islandIds: string[] = ISLANDS.map((i) => i.id)
+const specialValues: string[] = SPECIAL_TYPES.map((s) => s.value)
+
+/** Profile from the URL, so a results link can be shared. Unknown values are dropped. */
+export function profileFromQuery(query: URLSearchParams): Profile {
+  const list = (key: string, allowed: string[]) =>
+    (query.get(key)?.split(",") ?? []).filter((v) => allowed.includes(v))
+  return {
+    age: query.get("usia")?.replace(/\D/g, "").slice(0, 2) ?? "",
+    islands: list("wilayah", islandIds),
+    special: list("khusus", specialValues),
+  }
+}
+
+/** The major from `?jurusan=s-1-hukum`, so a shared link works without the sender's Jurusanku. */
+export function majorFromQuery(
+  data: Dataset,
+  query: URLSearchParams,
+  mine: number | null = null
+): number | null {
+  const slug = query.get("jurusan")
+  if (!slug) return null
+  // A few majors share a slug ("&" and "dan"); prefer the one already in Jurusanku.
+  if (mine != null && slugify(data.majors[mine]) === slug) return mine
+  const i = data.majors.findIndex((m) => slugify(m) === slug)
+  return i === -1 ? null : i
+}
+
+const PROFILE_KEYS = ["jurusan", "usia", "wilayah", "khusus"]
+
+function profileQuery(data: Dataset, major: number | null, p: Profile) {
+  return {
+    jurusan: major == null ? null : slugify(data.majors[major]),
+    usia: p.age || null,
+    wilayah: p.islands.join(",") || null,
+    khusus: p.special.join(",") || null,
+  }
+}
+
+/** Formations this person can apply to: their major, their age, the regions they chose, and general or their special types. */
+export function eligibleRows(
+  data: Dataset,
+  major: number | null,
+  p: Profile
+): Formasi[] {
+  const age = p.age ? Number(p.age) : null
+  return data.rows.filter(
+    (r) =>
+      matchesMajor(r, major) &&
+      matchesAge(r, age) &&
+      // All six regions means anywhere, including seats the agency places itself.
+      (p.islands.length === 0 ||
+        p.islands.length === ISLANDS.length ||
+        p.islands.some((i) => inIsland(r, i))) &&
+      (r.type === "UMUM" || p.special.includes(r.type))
+  )
+}
+
+const payOf = (r: Formasi) => r.payMax || r.payMin || 0
+
+/**
+ * Best match first: more seats and higher pay both count, seats a little more.
+ * A special formation the person opted into gets a boost, since fewer people compete for it.
+ */
+export function rankRows(rows: Formasi[]): Formasi[] {
+  let maxSeats = 1
+  let maxPay = 1
+  for (const r of rows) {
+    maxSeats = Math.max(maxSeats, r.seats)
+    maxPay = Math.max(maxPay, payOf(r))
+  }
+  const score = (r: Formasi) =>
+    (0.6 * Math.log1p(r.seats)) / Math.log1p(maxSeats) +
+    (0.4 * payOf(r)) / maxPay +
+    (r.type === "UMUM" ? 0 : 0.25)
+  return rows
+    .map((r) => [r, score(r)] as const)
+    .sort(([a, x], [b, y]) => y - x || b.seats - a.seats)
+    .map(([r]) => r)
+}
+
+/**
+ * The best match, then the row with the most seats and the one with the highest pay,
+ * each only when it beats the best match on that count, so every label is true.
+ */
+export function topPicks(ranked: Formasi[]): { label: string; row: Formasi }[] {
+  const top = ranked[0]
+  if (!top) return []
+  const out = [{ label: "Paling cocok", row: top }]
+  const most = (label: string, value: (r: Formasi) => number) => {
+    let pick = top
+    for (const r of ranked) if (value(r) > value(pick)) pick = r
+    if (!out.some((o) => o.row === pick)) out.push({ label, row: pick })
+  }
+  most("Kursi terbanyak", (r) => r.seats)
+  most("Gaji tertinggi", payOf)
+  return out
+}
+
+const chip =
+  "h-9 border border-current/25 px-3 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground data-[pressed]:bg-primary-foreground data-[pressed]:text-primary"
+
+function Wizard({ data }: { data: Dataset }) {
+  const [myMajor, setMyMajor] = useMajor()
+  const [stored, setStored] = useProfile()
+  const { query } = useRoute()
+  const fromLink = PROFILE_KEYS.some((k) => query.has(k))
+  const [step, setStep] = useState(0)
+  const [major, setLocalMajor] = useState(
+    () => majorFromQuery(data, query, myMajor) ?? myMajor
+  )
+  const [p, setDraft] = useState<Profile>(() =>
+    fromLink ? profileFromQuery(query) : stored
+  )
+  // Keep every answer, so leaving halfway doesn't lose it.
+  const setP = (next: Profile) => {
+    setDraft(next)
+    setStored(next)
+  }
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (step > 0 && document.activeElement?.tagName !== "INPUT")
+      heading.current?.focus()
+  }, [step])
+  const setMajor = (m: number | null) => {
+    setLocalMajor(m)
+    setMyMajor(m)
+  }
+  const seats = useMemo(
+    () => sum(eligibleRows(data, major, p)),
+    [data, major, p]
+  )
+
+  const filled = [
+    major != null,
+    !!p.age,
+    p.islands.length > 0,
+    p.special.length > 0,
+  ][step]
+  const last = step === 3
+  const next = () => {
+    if (!last) return setStep(step + 1)
+    go("/mulai/hasil", profileQuery(data, major, p))
+  }
+
+  const steps: { title: string; control: ReactNode }[] = [
+    {
+      title: "Kamu lulusan apa?",
+      control: (
+        <div className="max-w-md rounded-lg bg-card text-foreground">
+          <MajorPicker
+            data={data}
+            value={major}
+            onChange={setMajor}
+            className="h-11 text-base"
+          />
+        </div>
+      ),
+    },
+    {
+      title: "Umurmu berapa?",
+      control: (
+        <div className="flex items-center gap-3">
+          <Input
+            aria-label="Usia"
+            inputMode="numeric"
+            placeholder="25"
+            autoFocus
+            value={p.age}
+            onChange={(e) =>
+              setP({ ...p, age: e.target.value.replace(/\D/g, "").slice(0, 2) })
+            }
+            onKeyDown={(e) => e.key === "Enter" && next()}
+            className="h-11 w-24 bg-card text-center text-base text-foreground tabular-nums"
+          />
+          <span className="text-lg opacity-80">tahun</span>
+        </div>
+      ),
+    },
+    {
+      title: "Mau ditempatkan di mana?",
+      control: (
+        <ToggleGroup
+          multiple
+          value={p.islands}
+          onValueChange={(v) => setP({ ...p, islands: v as string[] })}
+          spacing={2}
+          className="flex-wrap"
+          aria-label="Wilayah"
+        >
+          {ISLANDS.map((i) => (
+            <ToggleGroupItem key={i.id} value={i.id} className={chip}>
+              {i.label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      ),
+    },
+    {
+      title: "Ada formasi khusus untukmu?",
+      control: (
+        <ToggleGroup
+          multiple
+          value={p.special}
+          onValueChange={(v) => setP({ ...p, special: v as string[] })}
+          spacing={2}
+          className="flex-wrap"
+          aria-label="Formasi khusus"
+        >
+          {SPECIAL_TYPES.map((s) => (
+            <ToggleGroupItem key={s.value} value={s.value} className={chip}>
+              {s.label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      ),
+    },
+  ]
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col px-4 py-8 md:py-12">
+      <section className="flex min-h-[26rem] flex-col gap-8 rounded-3xl bg-primary px-6 py-8 text-primary-foreground [--ring:var(--primary-foreground)] md:px-12 md:py-12">
+        <p className="text-sm tabular-nums opacity-80">{step + 1} dari 4</p>
+        <div
+          key={step}
+          className="flex flex-1 animate-in flex-col gap-6 duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] fade-in-0 slide-in-from-bottom-1 motion-reduce:slide-in-from-bottom-0"
+        >
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="font-heading text-[clamp(1.75rem,5vw,3rem)] leading-[1.1] font-medium tracking-[-0.03em] text-balance outline-none"
+          >
+            {steps[step].title}
+          </h1>
+          {steps[step].control}
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-4 border-t border-current/20 pt-6">
+          <p className="flex items-baseline gap-2" aria-live="polite">
+            <span className="font-heading text-4xl leading-none font-semibold tracking-[-0.03em] tabular-nums">
+              {formatNumber(seats)}
+            </span>
+            <span className="text-sm opacity-80">kursi cocok</span>
+          </p>
+          <div className="ml-auto flex gap-2">
+            {step > 0 && (
+              <Button
+                variant="ghost"
+                className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                onClick={() => setStep(step - 1)}
+              >
+                <ArrowLeftIcon data-icon="inline-start" />
+                Kembali
+              </Button>
+            )}
+            <Button variant="secondary" disabled={major == null} onClick={next}>
+              {last
+                ? "Lihat rekomendasi"
+                : filled || step === 0
+                  ? "Lanjut"
+                  : "Lewati"}
+            </Button>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+const REC_SORTS = [
+  { value: "cocok", label: "Paling cocok" },
+  { value: "kursi", label: "Kursi" },
+  { value: "gaji", label: "Gaji" },
+] as const
+
+type RecSort = (typeof REC_SORTS)[number]["value"]
+
+function Results({ data }: { data: Dataset }) {
+  const [myMajor] = useMajor()
+  const [stored] = useProfile()
+  const { query } = useRoute()
+  const major = majorFromQuery(data, query, myMajor) ?? myMajor
+  // Opening a formation adds ?f=, which shouldn't redo the ranking.
+  const key = PROFILE_KEYS.map((k) => query.get(k)).join("|")
+  const p = useMemo(
+    () =>
+      PROFILE_KEYS.some((k) => query.has(k)) ? profileFromQuery(query) : stored,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key, stored]
+  )
+  const sort: RecSort =
+    REC_SORTS.find((s) => s.value === query.get("urut"))?.value ?? "cocok"
+  const rows = useMemo(
+    () => (major == null ? [] : eligibleRows(data, major, p)),
+    [data, major, p]
+  )
+  const ranked = useMemo(() => rankRows(rows), [rows])
+  // Short lists skip the picks, since they'd only repeat the list.
+  const picks = useMemo(
+    () => (rows.length > 5 ? topPicks(ranked) : []),
+    [rows, ranked]
+  )
+  const list = useMemo(() => {
+    const sorted =
+      sort === "cocok"
+        ? ranked
+        : sortByPay(rows, sort === "kursi" ? "kursi" : "maks", false)
+    return sorted.filter((r) => !picks.some((p) => p.row === r))
+  }, [sort, ranked, rows, picks])
+  const edit = href("/mulai", profileQuery(data, major, p))
+
+  if (major == null)
+    return (
+      <div className="px-4">
+        <Empty className="mx-auto my-16 max-w-md border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <UserRoundIcon />
+            </EmptyMedia>
+            <EmptyTitle>Isi profilmu dulu</EmptyTitle>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button render={<a href={edit} />}>Mulai</Button>
+          </EmptyContent>
+        </Empty>
+      </div>
+    )
+
+  const summary = [
+    majorLabel(data.majors[major]),
+    p.age && `${p.age} th`,
+    p.islands.length < ISLANDS.length &&
+      p.islands.map((id) => ISLANDS.find((i) => i.id === id)!.label).join(", "),
+    ...p.special.map((v) => SPECIAL_TYPES.find((s) => s.value === v)!.label),
+  ]
+    .filter(Boolean)
+    .join(" · ")
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8 md:py-12">
+      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
+        <PageTitle sub={summary}>Untukmu</PageTitle>
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start md:self-auto"
+          render={<a href={edit} />}
+        >
+          <PencilIcon data-icon="inline-start" />
+          Ubah profil
+        </Button>
+      </div>
+
+      {rows.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <SearchXIcon />
+            </EmptyMedia>
+            <EmptyTitle>Belum ada yang cocok</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <>
+          {picks.length > 0 && (
+            <section
+              aria-label="Pilihan teratas"
+              className="flex animate-in flex-col gap-4 duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] fade-in-0 slide-in-from-bottom-1 motion-reduce:slide-in-from-bottom-0"
+            >
+              {picks.map((pick) => (
+                <div key={pick.label} className="flex flex-col gap-1.5">
+                  <h2 className="text-sm font-medium text-primary">
+                    {pick.label}
+                  </h2>
+                  <FormasiRow data={data} row={pick.row} onOpen={openFormasi} />
+                </div>
+              ))}
+            </section>
+          )}
+          <section className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm text-muted-foreground tabular-nums">
+                {formatNumber(sum(rows))} kursi · {formatNumber(rows.length)}{" "}
+                formasi
+              </h2>
+              <ToggleGroup
+                value={[sort]}
+                onValueChange={(v) =>
+                  (v as string[])[0] &&
+                  setParam(
+                    "urut",
+                    (v as string[])[0] === "cocok" ? null : (v as string[])[0]
+                  )
+                }
+                variant="outline"
+                size="sm"
+                aria-label="Urutkan"
+              >
+                {REC_SORTS.map((s) => (
+                  <ToggleGroupItem key={s.value} value={s.value}>
+                    {s.label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </div>
+            <FormasiList
+              key={`${sort}-${rows.length}`}
+              data={data}
+              rows={list}
+              onOpen={openFormasi}
+            />
+          </section>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function OnboardingFeature({
+  data,
+  segments,
+}: {
+  data: Dataset
+  segments: string[]
+}) {
+  return segments[1] === "hasil" ? (
+    <Results data={data} />
+  ) : (
+    <Wizard data={data} />
+  )
+}

@@ -11,6 +11,7 @@ import { Home } from "@/features/home"
 import { InstansiFeature } from "@/features/instansi"
 import { JurusanFeature } from "@/features/jurusan"
 import { MapFeature } from "@/features/map"
+import { OnboardingFeature } from "@/features/onboarding"
 import { PendidikanFeature } from "@/features/pendidikan"
 import { SavedFeature } from "@/features/saved"
 import { SearchFeature } from "@/features/search"
@@ -39,6 +40,8 @@ function Screen({ data, route }: { data: Dataset; route: Route }) {
       return <SwipeFeature data={data} />
     case "incaran":
       return <SavedFeature data={data} />
+    case "mulai":
+      return <OnboardingFeature data={data} segments={route.segments} />
     default:
       return <Home data={data} />
   }
