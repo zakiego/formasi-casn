@@ -1,36 +1,8 @@
 import { useMemo, useState } from "react"
 
-import { CENTROIDS, formatNumber, provinceName, type Dataset } from "@/lib/formasi"
+import { formatNumber, provinceName, type Dataset } from "@/lib/formasi"
+import { CENTROIDS, DOTS, H, px, py, W } from "@/lib/geo"
 import { cn } from "@/lib/utils"
-
-const W = 960
-const H = 360
-const LON0 = 94
-const LON1 = 142
-const LAT0 = 7
-const LAT1 = -11
-const px = (lon: number) => ((lon - LON0) / (LON1 - LON0)) * W
-const py = (lat: number) => ((LAT0 - lat) / (LAT0 - LAT1)) * H
-
-// Extra land anchors so the dot field reads as the archipelago.
-const ANCHORS: [number, number][] = [
-  [95.5, 5.3], [97.8, 3.3], [99.8, 0.6], [101.2, -1.8], [103.4, -4.2], [104.6, -4.6],
-  [108.8, -7.2], [111.4, -7.6], [113.8, -7.9], [114.3, -8.1],
-  [112, 0.8], [114, 1.5], [115.3, -0.8], [117.5, 1.8], [110.2, -2.0], [111.8, -2.6],
-  [120.5, -1.0], [123.5, 0.9], [121.5, -2.8], [120.3, -5.3], [122.8, -5.0],
-  [116.2, -8.5], [118.5, -8.6], [120, -8.7], [122.5, -8.6], [124.5, -9.2],
-  [128.4, -3.3], [130.4, -3.2], [127.6, 1.6], [128.1, -0.5], [126.5, -3.4],
-  [134.3, -0.9], [135.5, -2.5], [137.6, -1.8], [138.4, -3.0], [140.6, -4.0], [140.8, -6.5], [138.2, -6.0], [134.4, -3.5], [132.5, -2.5],
-]
-
-const DOTS = (() => {
-  const land = [...Object.values(CENTROIDS), ...ANCHORS]
-  const out: [number, number][] = []
-  for (let lon = LON0; lon <= LON1; lon += 0.5)
-    for (let lat = LAT0; lat >= LAT1; lat -= 0.5)
-      if (land.some(([x, y]) => (x - lon) ** 2 + (y - lat) ** 2 < 1.35 ** 2)) out.push([px(lon), py(lat)])
-  return out
-})()
 
 export function IndonesiaMap({
   data,
