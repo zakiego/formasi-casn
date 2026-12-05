@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://formasi-casn-2026.zakiego.workers.dev/sitemap.xml

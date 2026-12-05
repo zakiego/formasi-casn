@@ -1,0 +1,260 @@
+import { useEffect, useMemo, useState } from "react"
+import {
+  ArrowUpRightIcon,
+  BanknoteIcon,
+  BookmarkIcon,
+  CalendarIcon,
+  GraduationCapIcon,
+  LinkIcon,
+  MapPinIcon,
+  UsersIcon,
+} from "lucide-react"
+
+import { Badge } from "@/components/ui/badge"
+import { AgencyLogo } from "@/components/shell"
+import { Button } from "@/components/ui/button"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
+import { Separator } from "@/components/ui/separator"
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { toast } from "@/components/ui/toast"
+import { href, setParam } from "@/lib/router"
+import { useMajor, useSaved } from "@/lib/store"
+import {
+  formatAge,
+  formatNumber,
+  formatPay,
+  majorLabel,
+  placeLabel,
+  titleCase,
+  type Dataset,
+  type Formasi,
+} from "@/lib/formasi"
+
+export function useIsDesktop() {
+  const query = "(min-width: 768px)"
+  const [match, setMatch] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(query)
+    const on = () => setMatch(mq.matches)
+    mq.addEventListener("change", on)
+    return () => mq.removeEventListener("change", on)
+  }, [])
+  return match
+}
+
+export const openFormasi = (row: Formasi) => setParam("f", String(row.key))
+
+const SSCASN_URL = "https://daftar-sscasn.bkn.go.id/login"
+
+function Facts({ data, row }: { data: Dataset; row: Formasi }) {
+  const facts = [
+    { icon: UsersIcon, label: "Kebutuhan", value: `${formatNumber(row.seats)} orang` },
+    { icon: BanknoteIcon, label: "Penghasilan", value: formatPay(row.payMin, row.payMax) },
+    { icon: CalendarIcon, label: "Usia", value: formatAge(row.ageMin, row.ageMax) },
+    { icon: MapPinIcon, label: "Penempatan", value: placeLabel(data, row) },
+  ]
+  return (
+    <dl className="grid grid-cols-2 gap-4">
+      {facts.map((f) => (
+        <div key={f.label} className="flex min-w-0 flex-col gap-1">
+          <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <f.icon className="size-3.5" aria-hidden />
+            {f.label}
+          </dt>
+          <dd className="text-sm font-medium break-words tabular-nums">{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function Majors({ data, row }: { data: Dataset; row: Formasi }) {
+  const [major] = useMajor()
+  const [open, setOpen] = useState(false)
+  const all = row.majors.map((m) => ({ id: m, label: majorLabel(data.majors[m]) }))
+  const first = all.slice(0, 6)
+  const rest = all.slice(6)
+  const chip = (m: { id: number; label: string }) => (
+    <li key={m.id}>
+      <Badge variant={m.id === major ? "default" : "secondary"} className="h-auto max-w-full text-left whitespace-normal">
+        {m.label}
+      </Badge>
+    </li>
+  )
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <GraduationCapIcon className="size-3.5" aria-hidden />
+        Pendidikan ({all.length})
+      </h3>
+      <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col gap-2">
+        <ul className="flex flex-wrap gap-1.5">{first.map(chip)}</ul>
+        {rest.length > 0 && (
+          <>
+            <CollapsibleContent>
+              <ul className="flex flex-wrap gap-1.5">{rest.map(chip)}</ul>
+            </CollapsibleContent>
+            <CollapsibleTrigger render={<Button variant="link" size="sm" className="self-start px-0" />}>
+              {open ? "Sembunyikan" : `+${rest.length} jurusan lain`}
+            </CollapsibleTrigger>
+          </>
+        )}
+      </Collapsible>
+    </div>
+  )
+}
+
+function Similar({ data, row }: { data: Dataset; row: Formasi }) {
+  const similar = useMemo(() => {
+    const seen = new Set([placeLabel(data, row)])
+    const out: Formasi[] = []
+    for (const r of data.rows.filter((r) => r.title === row.title && r.key !== row.key && r.province !== "X").sort((a, b) => b.seats - a.seats)) {
+      const p = placeLabel(data, r)
+      if (seen.has(p)) continue
+      seen.add(p)
+      out.push(r)
+      if (out.length === 4) break
+    }
+    return out
+  }, [data, row])
+  if (!similar.length) return null
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="text-xs text-muted-foreground">Jabatan sama di tempat lain</h3>
+      <div className="flex flex-col gap-1">
+        {similar.map((r) => (
+          <Button key={r.key} variant="ghost" className="h-auto justify-between gap-3 px-2 py-2 text-left font-normal" onClick={() => openFormasi(r)}>
+            <span className="min-w-0 truncate">{placeLabel(data, r)}</span>
+            <span className="text-xs text-muted-foreground tabular-nums">{formatNumber(r.seats)} kursi</span>
+          </Button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Body({ data, row }: { data: Dataset; row: Formasi }) {
+  return (
+    <div className="flex flex-col gap-5 px-4 pt-4 pb-4">
+      {(row.type !== "UMUM" || row.needsStr) && (
+        <div className="flex flex-wrap gap-1.5">
+          {row.type !== "UMUM" && <Badge>{titleCase(row.type)}</Badge>}
+          {row.needsStr && <Badge variant="outline">Wajib STR</Badge>}
+        </div>
+      )}
+      <Facts data={data} row={row} />
+      {row.regency && (
+        <Button variant="link" size="sm" className="h-auto self-start px-0 text-left whitespace-normal" render={<a href={href(`/peta/${row.province}/${encodeURIComponent(row.regency)}`)} />}>
+          <MapPinIcon data-icon="inline-start" />
+          Semua formasi di {row.regency}
+        </Button>
+      )}
+      <Separator />
+      <Majors data={data} row={row} />
+      <Separator />
+      <Similar data={data} row={row} />
+      <p className="text-xs leading-relaxed break-words text-muted-foreground">{row.location}</p>
+    </div>
+  )
+}
+
+function Actions({ row }: { row: Formasi }) {
+  const { has, toggle } = useSaved()
+  const saved = has(row.id)
+  return (
+    <div className="flex w-full gap-2">
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label={saved ? "Hapus dari incaran" : "Simpan ke incaran"}
+        aria-pressed={saved}
+        onClick={() => {
+          toggle(row.id)
+          toast(saved ? "Dihapus dari incaran" : "Disimpan ke incaran")
+        }}
+      >
+        <BookmarkIcon key={String(saved)} className={saved ? "fill-primary text-primary motion-safe:animate-[pop_300ms_cubic-bezier(.34,1.56,.64,1)]" : ""} />
+      </Button>
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Salin tautan"
+        onClick={() => {
+          navigator.clipboard?.writeText(location.href).then(
+            () => toast("Tautan disalin"),
+            () => toast.error("Gagal menyalin")
+          )
+        }}
+      >
+        <LinkIcon />
+      </Button>
+      <Button className="flex-1" render={<a href={SSCASN_URL} target="_blank" rel="noreferrer" />}>
+        Daftar di SSCASN
+        <ArrowUpRightIcon data-icon="inline-end" />
+      </Button>
+    </div>
+  )
+}
+
+export function FormasiDetail({ data, row }: { data: Dataset; row: Formasi | null }) {
+  const desktop = useIsDesktop()
+  const [shown, setShown] = useState(row)
+  useEffect(() => {
+    if (row) setShown(row)
+  }, [row])
+  const open = row != null
+  const r = row ?? shown
+  const close = () => setParam("f", null)
+
+  if (desktop) {
+    return (
+      <Sheet open={open} onOpenChange={(o) => !o && close()}>
+        <SheetContent className="w-[460px] gap-0 sm:max-w-[460px]">
+          {r && (
+            <>
+              <SheetHeader className="flex-row items-start gap-3 pr-12">
+                <AgencyLogo agency={r.agency} size="lg" />
+                <div className="flex min-w-0 flex-col gap-1">
+                <SheetTitle>{titleCase(r.title)}</SheetTitle>
+                <SheetDescription>{r.agency}</SheetDescription>
+                </div>
+              </SheetHeader>
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <Body data={data} row={r} />
+              </div>
+              <SheetFooter className="border-t">
+                <Actions row={r} />
+              </SheetFooter>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+    )
+  }
+
+  return (
+    <Drawer open={open} onOpenChange={(o) => !o && close()}>
+      <DrawerContent>
+            <div aria-hidden className="mx-auto mt-2 h-1 w-12 shrink-0 rounded-full bg-muted-foreground/30" />
+        {r && (
+          <>
+            <DrawerHeader className="flex-row items-start gap-3 text-left group-data-[swipe-axis=y]/drawer-popup:text-left">
+              <AgencyLogo agency={r.agency} size="lg" />
+              <div className="flex min-w-0 flex-col gap-1">
+              <DrawerTitle>{titleCase(r.title)}</DrawerTitle>
+              <DrawerDescription>{r.agency}</DrawerDescription>
+              </div>
+            </DrawerHeader>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <Body data={data} row={r} />
+            </div>
+            <DrawerFooter className="border-t">
+              <Actions row={r} />
+            </DrawerFooter>
+          </>
+        )}
+      </DrawerContent>
+    </Drawer>
+  )
+}
