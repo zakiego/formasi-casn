@@ -199,3 +199,21 @@ test("a province named exactly like the start of its island wins on Enter", asyn
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pilih wilayah" })).toBeNull())
   expect(new URLSearchParams(location.search).get("provinsi")).toBe("bali")
 })
+
+test("a province lists its own seats, then its island's Regional seats in their own section", () => {
+  const withRegional: Dataset = {
+    ...data,
+    provinces: { ...data.provinces, "R-KAL": "Regional Kalimantan" },
+    rows: [...rows, { ...row(2, "Penyuluh Kehutanan", [0]), province: "R-KAL", regency: "" }],
+  }
+  history.replaceState(null, "", "/jurusan?jurusan=s-1-kehutanan&provinsi=kalimantan-selatan")
+  render(<jurusan.JurusanFeature data={withRegional} />)
+
+  const own = screen.getByRole("region", { name: "Kalimantan Selatan" })
+  const regional = screen.getByRole("region", { name: "Regional Kalimantan" })
+  expect(own.textContent).toContain("Polisi Kehutanan Pemula")
+  expect(own.textContent).not.toContain("Penyuluh Kehutanan")
+  expect(regional.textContent).toContain("Penyuluh Kehutanan")
+  expect(regional.textContent).toContain("Bisa ditempatkan di Kalimantan Selatan")
+  expect(own.compareDocumentPosition(regional) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
