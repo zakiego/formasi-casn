@@ -170,9 +170,12 @@ function CommandItem({
   "children"
 > & {
   children?: React.ReactNode
+  "data-checked"?: boolean
 }) {
   return (
     <CommandPrimitive.CommandItem
+      // The check marks the current choice, which the moving highlight doesn't announce.
+      aria-current={props["data-checked"] ? "true" : undefined}
       className={cn(
         "group/command-item relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-lg! data-highlighted:bg-muted data-highlighted:text-foreground data-selected:bg-muted data-selected:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-highlighted:*:[svg]:text-foreground data-selected:*:[svg]:text-foreground",
         className

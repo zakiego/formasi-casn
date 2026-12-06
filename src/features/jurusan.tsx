@@ -8,15 +8,17 @@ import { MajorMenu } from "@/components/major-picker"
 import { FormasiList } from "@/components/shell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { setParam, useRoute } from "@/lib/router"
+import { setParam, setParams, useRoute } from "@/lib/router"
 import { useMajor } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import {
   formatNumber,
   ISLANDS,
+  islandProvinces,
   majorLabel,
   majorFromParam,
   majorParam,
@@ -24,8 +26,12 @@ import {
   matchesDocs,
   matchesMajor,
   matchesScope,
+  normalize,
+  placeWord,
+  PROVINCE_ALIASES,
   provinceName,
   provincePath,
+  provinceSlug,
   seatsBy,
   SPECIAL_TYPES,
   type Dataset,
@@ -72,23 +78,87 @@ function Blank({
   )
 }
 
-function RegionMenu({ value: current, onChange }: { value: string | null; onChange: (island: string | null) => void }) {
-  // Like MajorMenu: hold the value the panel opened with, so the highlight doesn't jump while it closes.
+type Place = { island: string | null; province: string | null }
+
+// Like MajorMenu: search and list on one surface, each island followed by its provinces.
+function RegionMenu({ data, value: current, onChange }: { data: Dataset; value: Place; onChange: (place: Place) => void }) {
+  // Hold the value the panel opened with, so the check doesn't jump while it closes.
   const [value] = useState(current)
+  const [query, setQuery] = useState("")
+  const list = useRef<HTMLDivElement>(null)
+  const groups = useMemo(
+    () =>
+      ISLANDS.map((island) => ({
+        island,
+        provinces: islandProvinces(data, island.id).map((id) => ({ id, label: provinceName(data, id) })),
+      })),
+    [data]
+  )
+  const shown = useMemo(() => {
+    const q = normalize(query.trim())
+    const hit = (id: string, label: string) => normalize(label).includes(q) || (PROVINCE_ALIASES[id] ?? []).some((a) => a.startsWith(q))
+    if (!q) return groups.map((g) => ({ ...g, pickable: true }))
+    return groups
+      .map((g) => {
+        const provinces = g.provinces.filter((p) => hit(p.id, p.label))
+        // "bali" or "papua" names a province exactly, so the island steps aside and Enter picks the province.
+        const exact = provinces.some((p) => normalize(p.label) === q)
+        return { ...g, provinces, pickable: !exact && normalize(g.island.label).includes(q) }
+      })
+      .filter((g) => g.pickable || g.provinces.length > 0)
+  }, [groups, query])
+  // A province sits far down the list, so start with the current pick highlighted and in view.
+  // The panel is still being placed on the first frame, so scroll on the next one.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => list.current?.querySelector("[data-checked=true]")?.scrollIntoView({ block: "nearest" }))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  // New results start from the top, so the first island label isn't cut off.
+  useEffect(() => {
+    if (query && list.current) list.current.scrollTop = 0
+  }, [query])
+
   return (
-    <div className="flex flex-col gap-0.5">
-      {[{ id: null, label: "Mana saja" }, ...ISLANDS].map((i) => (
-        <Button
-          key={i.id ?? "any"}
-          variant={value === i.id ? "secondary" : "ghost"}
-          aria-pressed={value === i.id}
-          className="justify-start"
-          onClick={() => onChange(i.id)}
-        >
-          {i.label}
-        </Button>
-      ))}
-    </div>
+    <Command
+      query={query}
+      onQueryChange={setQuery}
+      defaultValue={value.province ?? value.island ?? "any"}
+      filter={false}
+      className="size-auto min-h-0 p-0"
+    >
+      <CommandInput className="text-base md:text-sm" aria-label="Wilayah" placeholder="Cari wilayah…" />
+      <CommandList ref={list} className="max-h-63 min-h-0">
+        {shown.length === 0 && <CommandEmpty>Wilayah tidak ditemukan</CommandEmpty>}
+        {!query.trim() && (
+          <CommandGroup>
+            <CommandItem value="any" data-checked={value.island == null} onSelect={() => onChange({ island: null, province: null })}>
+              Mana saja
+            </CommandItem>
+          </CommandGroup>
+        )}
+        {/* While searching, an island that only holds matching provinces is a label, not an option,
+            so Enter picks the province that was typed instead of its island. */}
+        {shown.map(({ island, provinces, pickable }) => (
+          <CommandGroup key={island.id} aria-label={island.label} heading={pickable ? undefined : island.label}>
+            {pickable && (
+              <CommandItem
+                value={island.id}
+                data-checked={value.island === island.id && value.province == null}
+                className="font-medium"
+                onSelect={() => onChange({ island: island.id, province: null })}
+              >
+                {island.label}
+              </CommandItem>
+            )}
+            {provinces.map((p) => (
+              <CommandItem key={p.id} value={p.id} data-checked={value.province === p.id} className={cn(pickable && "pl-5")} onSelect={() => onChange({ island: island.id, province: p.id })}>
+                {p.label}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        ))}
+      </CommandList>
+    </Command>
   )
 }
 
@@ -108,27 +178,29 @@ export function JurusanFeature({ data }: { data: Dataset }) {
   }, [data, fromUrl, mine, setMajor])
   const [sentence, setSentence] = useState<HTMLElement | null>(null)
   const age = query.get("usia") ?? ""
-  // One region here; an unknown or multi-region value (from /mulai) means anywhere.
-  const island = ISLANDS.find((i) => i.id === query.get("wilayah"))?.id ?? null
+  // One island or one province here; an unknown or multi-region value (from /mulai) means anywhere.
+  // useRoute gives a new URLSearchParams each render, so key the memo on its text.
+  const search = query.toString()
+  const scope = useMemo(() => jurusanScope(new URLSearchParams(search), data), [search, data])
+  const place: Place = { island: scope.island, province: scope.province }
   const special = query.get("khusus")?.split(",").filter(Boolean) ?? []
   const sort: "seats" | "pay" = query.get("urut") === "gaji" ? "pay" : "seats"
   const setAge = (v: string) => setParam("usia", v || null)
-  const setIsland = (v: string | null) => setParam("wilayah", v)
+  const setPlace = (v: Place) =>
+    setParams({ wilayah: v.province ? null : v.island, provinsi: v.province ? provinceSlug(data, v.province) : null })
   const setSpecial = (v: string[]) => setParam("khusus", v.join(",") || null)
   const setSort = (v: "seats" | "pay") => setParam("urut", v === "pay" ? "gaji" : null)
 
   // `base` ignores the document filter, so the Syarat button can count what it would hide.
   const { base, rows } = useMemo(() => {
-    const scope = jurusanScope(query)
     const base = data.rows.filter((r) => matchesMajor(r, major) && matchesScope(r, { ...scope, skip: [], disabled: false }))
     return { base, rows: base.filter((r) => matchesDocs(r, scope)) }
-  }, [data, major, query])
+  }, [data, major, scope])
   const spread = useMemo(() => [...seatsBy(rows, (r) => r.province).entries()].sort((a, b) => b[1] - a[1]).slice(0, 10), [rows])
   const list = useMemo(
     () => [...rows].sort((a, b) => (sort === "seats" ? b.seats - a.seats : (b.payMax ?? 0) - (a.payMax ?? 0))),
     [rows, sort]
   )
-  const islandLabel = island ? ISLANDS.find((i) => i.id === island)?.label ?? "mana saja" : "mana saja"
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-8">
@@ -159,12 +231,12 @@ export function JurusanFeature({ data }: { data: Dataset }) {
           </span>{" "}
           siap kerja di{" "}
           <Blank
-            filled={island != null}
+            filled={place.island != null}
             label="Pilih wilayah"
             sentence={sentence}
-            content={(close) => <RegionMenu value={island} onChange={(next) => { setIsland(next); close() }} />}
+            content={(close) => <RegionMenu data={data} value={place} onChange={(next) => { setPlace(next); close() }} />}
           >
-            {islandLabel}
+            {placeWord(data, place) ?? "mana saja"}
           </Blank>
         </h1>
         <div className="flex flex-wrap items-end justify-between gap-6 border-t border-current/20 pt-6">
@@ -195,7 +267,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
             <EmptyTitle>Belum ada yang cocok</EmptyTitle>
           </EmptyHeader>
           <EmptyContent>
-            <Button variant="outline" onClick={() => { setIsland(null); setAge(""); clearDocFilter() }}>
+            <Button variant="outline" onClick={() => { setPlace({ island: null, province: null }); setAge(""); clearDocFilter() }}>
               Hapus usia, wilayah dan syarat
             </Button>
           </EmptyContent>
@@ -225,7 +297,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
               </ToggleGroup>
             </div>
           </div>
-          <FormasiList key={`${major}-${sort}-${island}-${rows.length}`} data={data} rows={list} onOpen={openFormasi} />
+          <FormasiList key={`${major}-${sort}-${place.province ?? place.island}-${rows.length}`} data={data} rows={list} onOpen={openFormasi} />
         </section>
       )}
     </div>

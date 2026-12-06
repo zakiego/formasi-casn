@@ -87,9 +87,16 @@ export function go(path: string, query?: Record<string, string | number | null |
 
 /** Set or clear one query param on the current route without adding history. */
 export function setParam(key: string, value: string | null) {
+  setParams({ [key]: value })
+}
+
+/** Several params in one history entry, so the page renders once with all of them. */
+export function setParams(values: Record<string, string | null>) {
   const q = new URLSearchParams(location.search)
-  if (value == null || value === "") q.delete(key)
-  else q.set(key, value)
+  for (const [key, value] of Object.entries(values)) {
+    if (value == null || value === "") q.delete(key)
+    else q.set(key, value)
+  }
   const qs = q.toString()
   history.replaceState(history.state, "", `${location.pathname}${qs ? `?${qs}` : ""}`)
   notify()

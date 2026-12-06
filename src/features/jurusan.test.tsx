@@ -38,7 +38,7 @@ const data: Dataset = {
   majors: ["S-1 KEHUTANAN", "S-1 ILMU PERTANIAN"],
   majorLevels: ["S-1", "S-1"],
   types: ["UMUM"],
-  provinces: { "63": "Kalimantan Selatan" },
+  provinces: { "63": "Kalimantan Selatan", "51": "Bali" },
   jobdescs: [],
   requirements: [],
   rows,
@@ -146,8 +146,56 @@ test("picking a region writes it to the URL and closes the panel", async () => {
 
   await user.click(screen.getByRole("button", { name: "mana saja" }))
   await screen.findByRole("dialog", { name: "Pilih wilayah" })
-  await user.click(screen.getByRole("button", { name: "Kalimantan" }))
+  await user.click(screen.getByRole("option", { name: "Kalimantan" }))
 
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pilih wilayah" })).toBeNull())
   expect(new URLSearchParams(location.search).get("wilayah")).toBe("kal")
+})
+
+test("a province can be searched and picked, and it replaces the island in the URL", async () => {
+  history.replaceState(null, "", "/jurusan?jurusan=s-1-kehutanan&wilayah=kal")
+  const user = userEvent.setup()
+  render(<jurusan.JurusanFeature data={data} />)
+
+  await user.click(screen.getByRole("button", { name: "Kalimantan" }))
+  await screen.findByRole("dialog", { name: "Pilih wilayah" })
+  await user.type(screen.getByRole("combobox", { name: "Wilayah" }), "selatan")
+  expect(screen.queryByRole("option", { name: "Mana saja" })).toBeNull()
+  await user.click(screen.getByRole("option", { name: "Kalimantan Selatan" }))
+
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pilih wilayah" })).toBeNull())
+  const q = new URLSearchParams(location.search)
+  expect(q.get("provinsi")).toBe("kalimantan-selatan")
+  expect(q.get("wilayah")).toBeNull()
+  expect(heading()).toContain("Kalimantan Selatan")
+})
+
+test("typing a province, or its short form, and pressing Enter picks the province, not its island", async () => {
+  history.replaceState(null, "", "/jurusan?jurusan=s-1-kehutanan")
+  const user = userEvent.setup()
+  render(<jurusan.JurusanFeature data={data} />)
+
+  await user.click(screen.getByRole("button", { name: "mana saja" }))
+  await screen.findByRole("dialog", { name: "Pilih wilayah" })
+  await user.type(screen.getByRole("combobox", { name: "Wilayah" }), "kalsel")
+  expect(screen.queryByRole("option", { name: "Kalimantan" })).toBeNull()
+  await user.keyboard("{Enter}")
+
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pilih wilayah" })).toBeNull())
+  expect(new URLSearchParams(location.search).get("provinsi")).toBe("kalimantan-selatan")
+})
+
+test("a province named exactly like the start of its island wins on Enter", async () => {
+  history.replaceState(null, "", "/jurusan?jurusan=s-1-kehutanan")
+  const user = userEvent.setup()
+  render(<jurusan.JurusanFeature data={data} />)
+
+  await user.click(screen.getByRole("button", { name: "mana saja" }))
+  await screen.findByRole("dialog", { name: "Pilih wilayah" })
+  await user.type(screen.getByRole("combobox", { name: "Wilayah" }), "bali")
+  expect(screen.queryByRole("option", { name: "Bali & Nusa Tenggara" })).toBeNull()
+  await user.keyboard("{Enter}")
+
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pilih wilayah" })).toBeNull())
+  expect(new URLSearchParams(location.search).get("provinsi")).toBe("bali")
 })

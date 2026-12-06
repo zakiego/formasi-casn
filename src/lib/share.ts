@@ -124,10 +124,10 @@ function cardFor(data: Dataset, route: Route): OgCard {
     case "jurusan": {
       const major = majorFromParam(data, route.query.get("jurusan"))
       if (major == null) return plain("Cek formasi sesuai jurusan", "Isi jurusan, usia dan wilayah, lalu lihat formasi yang bisa kamu lamar.")
-      const scope = jurusanScope(route.query)
+      const scope = jurusanScope(route.query, data)
       const rows = data.rows.filter((r) => r.majors.includes(major) && matchesScope(r, scope))
       // The filters sit above the major as one phrase: "Umur 27, di Kalimantan".
-      const words = scopeWords(scope).join(", ")
+      const words = scopeWords(scope, data).join(", ")
       const kicker = words ? words[0].toUpperCase() + words.slice(1) : "Formasi untuk jurusan"
       return { kicker, title: majorLabel(data.majors[major]), stat: seats(rows, formasiLine(rows)), values: seatsByProvince(rows) }
     }

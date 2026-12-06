@@ -153,7 +153,6 @@ test("picking a province narrows its island but keeps the Regional seats", () =>
       row(2, "Regional", { province: "R-KAL" }),
     ],
   }
-  expect(mod.islandProvinces(kal, "kal")).toEqual(["63", "62"])
   const p = { age: "", islands: ["kal"], provinces: ["63"], special: [] }
   expect(titles(mod.eligibleRows(kal, 0, p))).toEqual(["Di Kalsel", "Regional"])
   expect(titles(mod.eligibleRows(kal, 0, { ...p, provinces: [] }))).toEqual(["Di Kalsel", "Di Kalteng", "Regional"])

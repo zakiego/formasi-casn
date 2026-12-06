@@ -84,8 +84,8 @@ export function metaFor(data: Dataset, route: Route, major: number | null): Page
     case "jurusan": {
       const shown = majorFromParam(data, route.query.get("jurusan"), major) ?? major
       if (shown == null) return jurusanMeta()
-      const scope = jurusanScope(route.query)
-      return jurusanMeta(majorLabel(data.majors[shown]), totals(data.rows.filter((r) => r.majors.includes(shown) && matchesScope(r, scope))), scopeWords(scope))
+      const scope = jurusanScope(route.query, data)
+      return jurusanMeta(majorLabel(data.majors[shown]), totals(data.rows.filter((r) => r.majors.includes(shown) && matchesScope(r, scope))), scopeWords(scope, data))
     }
     case "pendidikan": {
       const level = a ? levelFromSlug(data, a) : null

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { decodeDataset, docScope, jurusanScope, matchesDocs, scopeWords, type RawDataset } from "./formasi"
+import { decodeDataset, docScope, islandProvinces, jurusanScope, matchesDocs, matchesScope, scopeWords, type RawDataset } from "./formasi"
 
 const raw: RawDataset = {
   event: "Seleksi CASN Nasional 2026",
@@ -51,7 +51,43 @@ describe("document filters", () => {
   })
 
   it("names the filters in the scope words", () => {
-    const scope = jurusanScope(new URLSearchParams("tanpa=str,skck&disabilitas=1"))
-    expect(scopeWords(scope)).toEqual(["tanpa STR, SKCK", "terbuka untuk disabilitas"])
+    const data = decodeDataset(raw)
+    const scope = jurusanScope(new URLSearchParams("tanpa=str,skck&disabilitas=1"), data)
+    expect(scopeWords(scope, data)).toEqual(["tanpa STR, SKCK", "terbuka untuk disabilitas"])
+  })
+})
+
+describe("region scope", () => {
+  const data = decodeDataset({
+    ...raw,
+    provinces: { "63": "Kalimantan Selatan", "62": "Kalimantan Tengah", "R-KAL": "Regional Kalimantan" },
+    rows: [
+      [0, 0, [0], "Banjarmasin", "63", "Kota Banjarmasin", 0, 1, 18, 35, null, null, 0, "kalsel"],
+      [0, 0, [0], "Palangka Raya", "62", "Kota Palangka Raya", 0, 1, 18, 35, null, null, 0, "kalteng"],
+      [0, 0, [0], "Regional", "R-KAL", "", 0, 1, 18, 35, null, null, 0, "regional"],
+    ],
+  } as unknown as RawDataset)
+  const ids = (q: string) => {
+    const scope = jurusanScope(new URLSearchParams(q), data)
+    return data.rows.filter((r) => matchesScope(r, scope)).map((r) => r.id)
+  }
+
+  it("lists an island's provinces by name, without the Regional place", () => {
+    expect(islandProvinces(data, "kal")).toEqual(["63", "62"])
+  })
+
+  it("narrows to a province and keeps its island's Regional seats", () => {
+    expect(ids("provinsi=kalimantan-selatan")).toEqual(["kalsel", "regional"])
+    expect(ids("wilayah=kal")).toEqual(["kalsel", "kalteng", "regional"])
+  })
+
+  it("names the province in the scope words, and ignores a Regional or unknown slug", () => {
+    expect(scopeWords(jurusanScope(new URLSearchParams("provinsi=kalimantan-selatan"), data), data)).toEqual(["di Kalimantan Selatan"])
+    expect(jurusanScope(new URLSearchParams("provinsi=regional-kalimantan"), data)).toMatchObject({ island: null, province: null })
+    expect(jurusanScope(new URLSearchParams("provinsi=bogus&wilayah=kal"), data)).toMatchObject({ island: "kal", province: null })
+    // Next to another region (an old /mulai link), the region wins over the province.
+    expect(jurusanScope(new URLSearchParams("provinsi=kalimantan-selatan&wilayah=kal"), data)).toMatchObject({ island: "kal", province: "63" })
+    expect(jurusanScope(new URLSearchParams("provinsi=kalimantan-selatan&wilayah=jaw"), data)).toMatchObject({ island: "jaw", province: null })
+    expect(jurusanScope(new URLSearchParams("provinsi=kalimantan-selatan&wilayah=kal,sul"), data)).toMatchObject({ island: null, province: null })
   })
 })
