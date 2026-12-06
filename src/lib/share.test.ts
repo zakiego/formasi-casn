@@ -69,3 +69,9 @@ test("the filters go into the share query, the sort order doesn't", () => {
   const q = new URLSearchParams("urut=gaji&wilayah=kal&usia=27&jurusan=s-1-ilmu-pertanian")
   expect(shareQuery("/jurusan", q)).toBe("jurusan=s-1-ilmu-pertanian&usia=27&wilayah=kal")
 })
+
+test("a province link names the province on the card and keeps it in the share query", () => {
+  const q = new URLSearchParams("jurusan=s-1-ilmu-pertanian&provinsi=kalimantan-selatan&urut=gaji")
+  expect(shareQuery("/jurusan", q)).toBe("jurusan=s-1-ilmu-pertanian&provinsi=kalimantan-selatan")
+  expect(shareFor(data, parse(`/jurusan?${q}`)).card.kicker).toBe("Di Kalimantan Selatan")
+})

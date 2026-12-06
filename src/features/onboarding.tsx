@@ -34,6 +34,7 @@ import {
   formatNumber,
   inIsland,
   ISLANDS,
+  islandProvinces,
   majorFromParam,
   majorParam,
   majorLabel,
@@ -53,14 +54,6 @@ import { sortByPay } from "./gaji"
 
 const islandIds: string[] = ISLANDS.map((i) => i.id)
 const specialValues: string[] = SPECIAL_TYPES.map((s) => s.value)
-
-/** The provinces of an island, by id, without the Regional and "Ditentukan instansi" places. */
-export function islandProvinces(data: Dataset, islandId: string) {
-  const island = ISLANDS.find((i) => i.id === islandId)
-  return Object.keys(data.provinces)
-    .filter((id) => !SPECIAL_PLACES.includes(id) && !!island?.test(id))
-    .sort((a, b) => provinceName(data, a).localeCompare(provinceName(data, b)))
-}
 
 /** Keeps only the provinces that sit in one of the chosen islands. */
 const provincesIn = (islands: string[], provinces: string[]) =>

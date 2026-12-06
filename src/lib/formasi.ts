@@ -373,6 +373,47 @@ export const SPECIAL_TYPES = [
   { value: "LULUSAN TERBAIK", label: "Cumlaude" },
 ] as const
 
+/** The short forms people type for a province, matched by prefix in the region search. */
+export const PROVINCE_ALIASES: Record<string, string[]> = {
+  "11": ["nad"],
+  "12": ["sumut"],
+  "13": ["sumbar"],
+  "16": ["sumsel"],
+  "19": ["babel"],
+  "21": ["kepri"],
+  "31": ["dki", "jakarta"],
+  "32": ["jabar"],
+  "33": ["jateng"],
+  "34": ["diy", "jogja", "yogya", "jogjakarta"],
+  "35": ["jatim"],
+  "52": ["ntb"],
+  "53": ["ntt"],
+  "61": ["kalbar"],
+  "62": ["kalteng"],
+  "63": ["kalsel"],
+  "64": ["kaltim"],
+  "65": ["kaltara"],
+  "71": ["sulut"],
+  "72": ["sulteng"],
+  "73": ["sulsel"],
+  "74": ["sultra"],
+  "76": ["sulbar"],
+  "82": ["malut"],
+  "91": ["pabar"],
+  "92": ["pbd"],
+  "93": ["papsel"],
+  "95": ["papteng"],
+  "96": ["papeg"],
+}
+
+/** The provinces of an island, by id, without the Regional and "Ditentukan instansi" places. */
+export function islandProvinces(data: Dataset, islandId: string) {
+  const island = ISLANDS.find((i) => i.id === islandId)
+  return Object.keys(data.provinces)
+    .filter((id) => !SPECIAL_PLACES.includes(id) && !!island?.test(id))
+    .sort((a, b) => provinceName(data, a).localeCompare(provinceName(data, b)))
+}
+
 export function inIsland(row: Formasi, islandId: string) {
   const isl = ISLANDS.find((i) => i.id === islandId)
   return !!isl && (isl.test(row.province) || row.province === isl.regional)
@@ -398,24 +439,51 @@ export function isOpenToDisabled(row: Formasi) {
   return row.openToDisabled || row.type === "PENYANDANG DISABILITAS"
 }
 
-/** What /jurusan filters on besides the major: age, one region, the special formations shown next to the general ones, and documents. */
-export type JurusanScope = DocScope & { age: number | null; island: string | null; special: string[] }
+/**
+ * What /jurusan filters on besides the major: age, one region (an island, or one province in it),
+ * the special formations shown next to the general ones, and documents.
+ */
+export type JurusanScope = DocScope & { age: number | null; island: string | null; province: string | null; special: string[] }
 
-/** Reads ?usia=, ?wilayah=, ?khusus=, ?tanpa= and ?disabilitas=. An unknown or multi-region value (from /mulai) means anywhere. */
-export function jurusanScope(query: URLSearchParams): JurusanScope {
+/**
+ * Reads ?usia=, ?wilayah=, ?provinsi=, ?khusus=, ?tanpa= and ?disabilitas=. A province sets its island,
+ * so ?provinsi= works on its own. An unknown or multi-region value (from /mulai) means anywhere.
+ */
+export function jurusanScope(query: URLSearchParams, data: Dataset): JurusanScope {
   const age = query.get("usia")?.replace(/\D/g, "").slice(0, 2)
+  const slug = query.get("provinsi")
+  const found = slug ? provinceFromSlug(data, slug) : null
+  const wilayah = query.get("wilayah")
+  const own = found && !SPECIAL_PLACES.includes(found) ? ISLANDS.find((i) => i.test(found))?.id ?? null : null
+  // A province counts on its own or with its own island. Next to another region, the region wins.
+  const province = own && (wilayah == null || wilayah === own) ? found : null
+  const island = province ? own : ISLANDS.find((i) => i.id === wilayah)?.id ?? null
   return {
     ...docScope(query),
     age: age ? Number(age) : null,
-    island: ISLANDS.find((i) => i.id === query.get("wilayah"))?.id ?? null,
+    island,
+    province: island ? province : null,
     special: query.get("khusus")?.split(",").filter(Boolean) ?? [],
   }
+}
+
+/** A province keeps its island's Regional seats, since those can be placed in any of its provinces (same as /mulai). */
+function inPlace(row: Formasi, scope: JurusanScope) {
+  if (!scope.island) return true
+  if (!scope.province) return inIsland(row, scope.island)
+  return row.province === scope.province || row.province === ISLANDS.find((i) => i.id === scope.island)?.regional
+}
+
+/** The region in the /jurusan sentence: a province, an island, or null for anywhere. */
+export function placeWord(data: Dataset, scope: Pick<JurusanScope, "island" | "province">) {
+  if (scope.province) return provinceName(data, scope.province)
+  return ISLANDS.find((i) => i.id === scope.island)?.label ?? null
 }
 
 export function matchesScope(row: Formasi, scope: JurusanScope) {
   return (
     matchesAge(row, scope.age) &&
-    (!scope.island || inIsland(row, scope.island)) &&
+    inPlace(row, scope) &&
     (row.type === "UMUM" || scope.special.includes(row.type)) &&
     matchesDocs(row, scope)
   )
@@ -428,12 +496,12 @@ export function docWords(scope: DocScope) {
 }
 
 /** The scope in words, e.g. ["umur 27", "di Kalimantan", "termasuk Cumlaude"]. Empty when nothing is set. */
-export function scopeWords(scope: JurusanScope) {
-  const island = ISLANDS.find((i) => i.id === scope.island)
+export function scopeWords(scope: JurusanScope, data: Dataset) {
+  const place = placeWord(data, scope)
   const special = SPECIAL_TYPES.filter((t) => scope.special.includes(t.value)).map((t) => t.label)
   return [
     scope.age != null && `umur ${scope.age}`,
-    island && `di ${island.label}`,
+    place && `di ${place}`,
     special.length > 0 && `termasuk ${special.join(", ")}`,
     ...docWords(scope),
   ].filter((w): w is string => !!w)
