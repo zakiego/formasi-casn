@@ -201,17 +201,6 @@ export function JurusanFeature({ data }: { data: Dataset }) {
     () => [...rows].sort((a, b) => (sort === "seats" ? b.seats - a.seats : (b.payMax ?? 0) - (a.payMax ?? 0))),
     [rows, sort]
   )
-  // A province shows its own seats first, then its island's Regional seats in their own section,
-  // since those can be placed in this province too.
-  const sections = useMemo(() => {
-    const regional = ISLANDS.find((i) => i.id === place.island)?.regional
-    if (!place.province || !regional) return [{ id: "all", title: "Formasi", hint: null, rows: list }]
-    const name = provinceName(data, place.province)
-    return [
-      { id: place.province, title: name, hint: null, rows: list.filter((r) => r.province !== regional) },
-      { id: regional, title: provinceName(data, regional), hint: `Bisa ditempatkan di ${name}`, rows: list.filter((r) => r.province === regional) },
-    ].filter((g) => g.rows.length > 0)
-  }, [data, list, place.island, place.province])
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-8">
@@ -285,8 +274,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
         </Empty>
       ) : (
         <section className="flex flex-col gap-4">
-          {/* With a province picked, the two sections below already show where the seats are. */}
-          {!place.province && <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2">
             <h2 className="text-sm text-muted-foreground">Sebaran</h2>
             <ul className="flex flex-wrap gap-2" aria-label="Sebaran">
               {spread.map(([id, v]) => (
@@ -298,7 +286,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
                 </li>
               ))}
             </ul>
-          </div>}
+          </div>
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm text-muted-foreground tabular-nums">{formatNumber(list.length)} formasi</span>
             <div className="flex items-center gap-2">
@@ -309,20 +297,7 @@ export function JurusanFeature({ data }: { data: Dataset }) {
               </ToggleGroup>
             </div>
           </div>
-          {sections.map((g) => (
-            <section key={g.id} aria-label={g.title} className="flex flex-col gap-3">
-              {place.province && (
-                <div className="mt-2 flex flex-col gap-0.5">
-                  <h2 className="flex items-baseline gap-2 font-medium">
-                    {g.title}
-                    <span className="text-sm font-normal text-muted-foreground tabular-nums">{formatNumber(g.rows.length)} formasi</span>
-                  </h2>
-                  {g.hint && <p className="text-sm text-muted-foreground">{g.hint}</p>}
-                </div>
-              )}
-              <FormasiList key={`${major}-${sort}-${place.province ?? place.island}-${g.rows.length}`} data={data} rows={g.rows} onOpen={openFormasi} />
-            </section>
-          ))}
+          <FormasiList key={`${major}-${sort}-${place.province ?? place.island}-${rows.length}`} data={data} rows={list} onOpen={openFormasi} />
         </section>
       )}
     </div>
