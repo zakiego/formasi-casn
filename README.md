@@ -38,7 +38,7 @@ None. The data file is committed, so the app runs as is.
 
 ## Deployment
 
-Pushing to `main` deploys through Cloudflare Workers Builds, which runs `pnpm build` and then `wrangler deploy`. `wrangler.jsonc` serves `dist/` as static assets from a Cloudflare Worker at casn.zakiego.com.
+Pushing to `main` deploys through Cloudflare Workers Builds, which runs `pnpm build` and then `cf deploy --prebuilt`. `cloudflare.config.ts` serves the built site as static assets from a Cloudflare Worker at casn.zakiego.com.
 
 ## Development
 
