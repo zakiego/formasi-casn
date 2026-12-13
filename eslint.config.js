@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'dist-server', 'worker/worker-configuration.d.ts']),
+  globalIgnores(['dist', '.cloudflare', 'dist-server', 'worker/worker-configuration.d.ts']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

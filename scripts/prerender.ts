@@ -1,6 +1,6 @@
-// Writes one HTML file per page into dist/ with its own title, description,
+// Writes one HTML file per page into the built assets with its own title, description,
 // canonical and share tags, plus a hidden summary and links for crawlers, and
-// one share image per page into dist/og/. Runs after `vite build`, through tsx.
+// one share image per page into og/ there. Runs after `vite build`, through tsx.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
@@ -32,7 +32,7 @@ import { parse } from "../src/lib/router.ts"
 import { shareFor } from "../src/lib/share.ts"
 import { renderOg } from "./og.ts"
 
-const dist = join(import.meta.dirname, "..", "dist", "client")
+const dist = join(import.meta.dirname, "..", ".cloudflare", "output", "v1", "workers", "default", "assets")
 const template = readFileSync(join(dist, "index.html"), "utf8")
 const raw = JSON.parse(readFileSync(join(dist, "formasi.json"), "utf8"))
 
