@@ -46,14 +46,14 @@ pnpm install
 pnpm dev                          # dev server at http://localhost:5173
 pnpm typecheck                    # tsc on the app config
 pnpm test                         # vitest, including the ui-sdk agent test
-pnpm build                        # Worker in dist/formasi_casn_2026/, assets in dist/client/ with the prerendered pages, share images and sitemap
+pnpm build                        # Worker and assets in .cloudflare/output/, the assets with the prerendered pages, share images and sitemap
 pnpm share:dev                    # the share server at http://127.0.0.1:3000 (PORT to change), reading the live formasi.json
 bash scripts/fetch-data.sh        # refresh public/formasi.json from the SSCASN API
 bash scripts/check-style.sh       # writing rules (pnpm check:style)
 bash scripts/check-style.test.sh  # the style check's self-test
 ```
 
-Pushing to `main` deploys through Cloudflare Workers Builds (`pnpm build`, then `wrangler deploy`). The share server deploys separately on the Mac mini with the zaki-selfhost skill (`scripts/deploy.sh casn-og`, port 4818).
+Pushing to `main` deploys through Cloudflare Workers Builds (`pnpm build`, then `cf deploy --prebuilt`). The Worker's settings live in `cloudflare.config.ts`, since the Cloudflare Vite plugin 2 no longer reads `wrangler.jsonc`. The share server deploys separately on the Mac mini with the zaki-selfhost skill (`scripts/deploy.sh casn-og`, port 4818).
 
 In dev, add `?data=worst`, `?data=empty` or `?data=one` before the hash to load the worst-case fixtures. They never ship to production.
 
