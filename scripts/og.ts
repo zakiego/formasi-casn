@@ -48,7 +48,7 @@ const C = {
   dim: token("chart-1"),
 }
 
-const font = (weight: number) => readFileSync(join(root, `node_modules/@fontsource/inter/files/inter-latin-${weight}-normal.woff`))
+const font = (weight: number) => readFileSync(join(root, `node_modules/@fontsource/inter/files/inter-latin-${weight}-normal.woff2`))
 const fonts = [
   { name: "Inter", data: font(400), weight: 400 as const, style: "normal" as const },
   { name: "Inter", data: font(600), weight: 600 as const, style: "normal" as const },
