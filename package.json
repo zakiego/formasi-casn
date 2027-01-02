@@ -37,7 +37,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
     "@eslint/js": "^10",
-    "@fontsource/inter": "^5.3.2",
+    "@fontsource/inter": "^6.0.1",
     "@resvg/resvg-js": "^2.6.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
